@@ -41,3 +41,9 @@ For native model setup, see the `scripts/` directory and the [Actions workflows]
 - Public visibility is not a license grant for this repository's own code. A project license remains to be selected by the owner.
 
 中文：这里是公开的原生水模型实验与验证仓库。所有例子均为独立可运行的合成测试，不包含未发表论文、场景提取算法、自主模型选择逻辑或私有数据。请以 Actions 实际运行状态判断实验是否通过。
+
+## Additional component experiments
+
+- [Reservoir-to-field irrigation exchange](https://github.com/Hu-py/WaterArena-Lab/actions/workflows/reservoir-irrigation.yml): native MORL release constrains dated DSSAT irrigation schedules, with a typed daily water-volume split and bypass check. This is a one-way boundary, not crop feedback or complete farm water balance.
+- [Individual native ASM1 reactor chains](https://github.com/Hu-py/WaterArena-Lab/actions/workflows/reactor-chain.yml): alternative serial vessel layouts at fixed total volume. Not a complete BSM2 plant. Check each workflow's actual result before treating it as verified.
+- `waterlab/physical_ports.py`: strict UTC interval, water-volume, unit and split contracts; unsupported rates and implicit time conversion are rejected.

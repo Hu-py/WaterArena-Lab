@@ -121,11 +121,19 @@ def case(folder,root,initial,release_cap):
     try:audit_schedule(rows,FIELDS,bad)
     except ValueError:pass
     else:raise AssertionError("Altered crop schedule accepted")
+    from .physical_ports import volume_port,audit_split
+    start=str(PLANT)+"T00:00:00Z"
+    source_port=volume_port(start,DAY,[r["output_m3"] for r in rows])
+    branch_ports={f["id"]:volume_port(start,DAY,[r["allocation"]["scheduled_volume_m3"][f["id"]] for r in rows]) for f in FIELDS}
+    branch_ports["BYPASS"]=volume_port(start,DAY,[r["allocation"]["bypass_m3"] for r in rows])
+    port_audit=audit_split(source_port,branch_ports)
+    dump(folder/"physical_ports.json",{"source":source_port,"branches":branch_ports,"audit":port_audit,
+        "calendar_binding":"Daily release integrated over [previous midnight, event-day midnight); DSSAT event at interval end date; no subdaily timing assertion."})
     dump(folder/"coupling_trace.json",rows)
     report={"native_reservoir_days":84,"native_fields":2,"native_reservoir_release_m3":gross,"scheduled_allocation_m3":allocated,"bypass_m3":bypass,
             "native_effective_irrigation_m3":native_applied,"unassigned_or_ineffective_field_water_m3":allocated-native_applied,
             "unmet_scheduled_demand_m3":sum(r["allocation"]["unmet_demand_m3"] for r in rows),"reservoir_balance":diag,
-            "max_total_boundary_error_m3":abs(gross-allocated-bypass),"fields":native_fields,"tamper_rejected":True,
+            "max_total_boundary_error_m3":abs(gross-allocated-bypass),"typed_port_audit":port_audit,"fields":native_fields,"tamper_rejected":True,
             "scope":"one_way_native_release_to_prescribed_field_irrigation; no canal hydraulics, return flow, crop feedback or full farm balance","scientific_acceptance":False}
     dump(folder/"report.json",report);return report
 

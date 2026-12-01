@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'waterlab/irrigation_coupling.py'
+      - 'waterlab/physical_ports.py'
+      - 'tests/test_physical_ports.py'
       - 'waterlab/source_probes.py'
       - 'tests/test_irrigation_coupling.py'
       - '.github/workflows/reservoir-irrigation.yml'
