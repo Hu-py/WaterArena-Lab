@@ -1,8 +1,43 @@
 # WaterArena-Lab
 
-Independent laboratory for reproducible water simulation and physical diagnostics.
+Standalone public laboratory for reproducible water simulations and engineering diagnostics.
 
-This public repository contains bounded synthetic examples and standalone wrappers for publicly available native water simulation tools. Each experiment must be runnable without access to any private repository, credentials, unpublished paper, or restricted dataset.
+[![Native smoke tests](https://github.com/Hu-py/WaterArena-Lab/actions/workflows/native-smoke.yml/badge.svg)](https://github.com/Hu-py/WaterArena-Lab/actions/workflows/native-smoke.yml)
+[![Experimental balance](https://github.com/Hu-py/WaterArena-Lab/actions/workflows/experimental-balance.yml/badge.svg)](https://github.com/Hu-py/WaterArena-Lab/actions/workflows/experimental-balance.yml)
 
-The examples are engineering smoke tests, not calibrated real-world systems, scientific validation, or a production decision-support benchmark. Third-party models are installed from their original sources under their respective terms; third-party binaries and datasets are not redistributed here. No license grant for this repository's own code is implied by public visibility; a project license remains to be selected by the owner.
+## Scope / 定位
 
+This repository is independently runnable. It contains synthetic fixtures, native solver adapters, and physical checks. It does not need credentials, private repositories, papers, restricted datasets, or external paid services. Outputs are public engineering evidence, not calibrated real-world systems or scientific acceptance.
+
+| Experiment | Native source | Scope |
+|---|---|---|
+| Urban drainage and river hydraulics | EPA SWMM via PySWMM | Small drainage fixture; open-channel flow, continuity, states |
+| Reservoir storage | MORL4Water | Native storage/release; single and cascade configurations |
+| Distributed watershed | EF5 CREST-KW | Synthetic D8 raster, spatial forcing and soil-moisture audit |
+| Water distribution | EPANET via WNTR | Pump, tank, PDD and junction continuity |
+| Wastewater | BSM2 Python | Parallel complete treatment trains and effluent mixing |
+| Agriculture | DSSATTools | Multiple independent fields and soil profiles |
+| Watershed/reservoir exchange | airGR GR4J + MORL4Water | Aligned daily volume exchange, downstream closure |
+| Experimental full storage balance | airGR GR4J + MORL4Water | Separate CI; unverified until its own test passes |
+
+## Run
+
+Use Python 3.11 on Linux, with the dependencies installed for the specific experiment.
+
+```bash
+python -m unittest discover -s tests -v
+python -m pip install -r requirements/hydraulics.txt
+python -m waterlab.run --group hydraulics --out results/hydraulics
+```
+
+For native model setup, see the `scripts/` directory and the [Actions workflows](https://github.com/Hu-py/WaterArena-Lab/actions). Each successful run writes a `summary.json`, native inputs, and trace data; failed runs may contain partial outputs and error logs. Artifacts are public and retained for 14 days. Only the job outcome and actual generated diagnostics determine a pass.
+
+## Boundaries and rights
+
+- Synthetic engineering fixtures only. No real location, observed records, manuscript or restricted source dataset is supplied.
+- The wastewater modules retain the native internal plant layout; the agricultural modules represent independent fields without lateral water flow. Open-channel hydraulics are not floodplain inundation. The ordinary coupling run verifies the transfer boundary and downstream balance, not the full upstream ledger.
+- The experimental full-storage balance path is deliberately evaluated separately.
+- Source models are installed from their own public repositories/packages under their respective terms; no external binaries or datasets are bundled. See [upstream dependencies](UPSTREAM.md).
+- Public visibility is not a license grant for this repository's own code. A project license remains to be selected by the owner.
+
+中文：这里是公开的原生水模型实验与验证仓库。所有例子均为独立可运行的合成测试，不包含未发表论文、场景提取算法、自主模型选择逻辑或私有数据。请以 Actions 实际运行状态判断实验是否通过。

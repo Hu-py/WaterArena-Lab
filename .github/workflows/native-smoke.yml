@@ -1,0 +1,145 @@
+name: Public native water simulation smoke tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q waterlab tests
+      - run: python -m unittest discover -s tests -v
+  hydraulics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements/hydraulics.txt
+      - run: python -m waterlab.run --group hydraulics --morl-root /tmp/morl --out /tmp/lab-hydraulics
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-hydraulics
+          path: /tmp/lab-hydraulics
+          retention-days: 14
+          if-no-files-found: warn
+
+  reservoir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: bash scripts/install_morl.sh /tmp/morl
+      - run: python -m waterlab.run --group reservoir --morl-root /tmp/morl --out /tmp/lab-reservoir
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-reservoir
+          path: /tmp/lab-reservoir
+          retention-days: 14
+          if-no-files-found: warn
+
+  ef5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      WATERARENA_EF5_ROOT: /tmp/EF5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: bash scripts/install_ef5.sh /tmp/EF5
+      - run: python -m waterlab.run --group ef5 --morl-root /tmp/morl --out /tmp/lab-ef5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-ef5
+          path: /tmp/lab-ef5
+          retention-days: 14
+          if-no-files-found: warn
+
+  bsm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: bash scripts/install_bsm.sh
+      - run: python -m waterlab.run --group bsm --morl-root /tmp/morl --out /tmp/lab-bsm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-bsm
+          path: /tmp/lab-bsm
+          retention-days: 14
+          if-no-files-found: warn
+
+  dssat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: bash scripts/install_dssat.sh
+      - run: python -m waterlab.run --group dssat --morl-root /tmp/morl --out /tmp/lab-dssat
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-dssat
+          path: /tmp/lab-dssat
+          retention-days: 14
+          if-no-files-found: warn
+
+  coupling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.4.3'
+          use-public-rspm: false
+      - run: bash scripts/install_airgr.sh
+      - run: bash scripts/install_morl.sh /tmp/morl
+      - run: python -m waterlab.run --group coupling --morl-root /tmp/morl --out /tmp/lab-coupling
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-coupling
+          path: /tmp/lab-coupling
+          retention-days: 14
+          if-no-files-found: warn

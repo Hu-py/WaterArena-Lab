@@ -1,0 +1,32 @@
+name: Experimental full native volume balance
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-balance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.4.3'
+          use-public-rspm: false
+      - run: bash scripts/install_airgr.sh
+      - run: bash scripts/install_morl.sh /tmp/morl
+      - run: python -m waterlab.run --group full-balance --morl-root /tmp/morl --out /tmp/lab-full-balance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-full-balance
+          path: /tmp/lab-full-balance
+          retention-days: 14
+          if-no-files-found: warn
