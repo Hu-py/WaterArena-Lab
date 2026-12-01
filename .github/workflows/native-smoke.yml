@@ -2,6 +2,12 @@ name: Public native water simulation smoke tests
 on:
   push:
     branches: [main]
+    paths:
+      - 'waterlab/**'
+      - 'requirements/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/native-smoke.yml'
   workflow_dispatch:
 permissions:
   contents: read

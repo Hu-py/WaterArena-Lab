@@ -48,7 +48,7 @@ def bsm(out, kla_values=(120.,180.)):
     summary={"status":"source_native_probe_passed","family":"WFAM-05","source":"bsm2-python==0.0.16","model":"BSM2OL Python implementation","reports":reports,"scientific_acceptance":False,"canonical_registration":False,"full_constituent_balance":"not_assessed","limitations":["Short synthetic probe, not standard benchmark or MATLAB equivalence. BSM1 negative effluent remains unresolved."]}
     dump(out/"summary.json",summary);return summary
 
-def dssat(out, amount_values=(20.,35.), soil_texture="SIL", inspect_soil=False):
+def dssat(out, amount_values=(20.,35.), soil_texture="SIL", inspect_soil=False, event_depths_mm=None):
     import numpy as np
     import pandas as pd
     from DSSATTools import Crop,SoilProfile,Weather,Management,DSSAT
@@ -61,7 +61,11 @@ def dssat(out, amount_values=(20.,35.), soil_texture="SIL", inspect_soil=False):
     plant=datetime(2020,4,15)
     reports=[]
     require(1<=len(amount_values)<=2 and all(type(x) in (int,float) and float(x).is_integer() and 20<=x<=35 for x in amount_values),"Unverified irrigation parameter")
+    if event_depths_mm is not None:
+        require(len(amount_values)==1 and len(event_depths_mm)==12 and all(type(x) in (int,float) and math.isfinite(x) and float(x).is_integer() and 0<=x<=35 for x in event_depths_mm),"Invalid external irrigation schedule")
+        require(any(x>0 for x in event_depths_mm),"All-zero schedule outside verified crop fixture")
     for amount in amount_values:
+        depths=list(event_depths_mm) if event_depths_mm is not None else [amount]*12
         folder=out/f"irrigation-{int(amount)}";folder.mkdir()
         require(soil_texture in ("SIL","SL"),"Unsupported source soil class")
         soil=SoilProfile(default_class=soil_texture);crop=Crop("maize")
@@ -79,7 +83,7 @@ def dssat(out, amount_values=(20.,35.), soil_texture="SIL", inspect_soil=False):
         wth=Weather(weather.copy(),{"TMIN":"TMIN","TMAX":"TMAX","SRAD":"SRAD","RAIN":"RAIN","RHUM":"RHUM"},35.0,-83.0,100)
         man=Management(planting_date=plant,irrigation="R")
         man.simulation_controls["IRRIG"]="R"
-        schedule=pd.DataFrame({"date":[plant+timedelta(days=7*i) for i in range(1,13)],"IRVAL":[amount]*12})
+        schedule=pd.DataFrame({"date":[plant+timedelta(days=7*i) for i in range(1,13)],"IRVAL":depths})
         schedule["IDATE"]=schedule.date.dt.strftime("%y%j");schedule["IROP"]="IR001"
         table_type=type(man.irrigation["table"])
         man.irrigation["table"]=table_type(schedule[["IDATE","IROP","IRVAL"]])
@@ -108,7 +112,7 @@ def dssat(out, amount_values=(20.,35.), soil_texture="SIL", inspect_soil=False):
             if soilwat is not None:
                 soilwat.to_csv(folder/"SoilWat.csv",index=True)
                 soil_water_columns=list(map(str,soilwat.columns))
-            reports.append({"scheduled_irrigation_mm":amount*12,"irrigation_amount_per_event_mm":amount,"growth_records":len(growth),
+            reports.append({"scheduled_irrigation_mm":sum(depths),"irrigation_amount_per_event_mm":amount,"growth_records":len(growth),
                             "last_days_after_planting":int(growth["DAP"].iloc[-1]),"final_GWAD_kg_DM_ha":harvest,"last_growth_stage":float(growth["GSTD"].iloc[-1]),
                             "plantgro_sha256":sha(folder/"PlantGro.csv"),"soil_water_output_columns":soil_water_columns})
         except Exception:
