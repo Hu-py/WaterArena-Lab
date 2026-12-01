@@ -2,6 +2,17 @@ name: Experimental full native volume balance
 on:
   push:
     branches: [main]
+    paths:
+      - 'waterlab/balanced_native.py'
+      - 'waterlab/airgr_full_state.R'
+      - 'waterlab/hydrology_native.py'
+      - 'waterlab/airgr_run.R'
+      - 'waterlab/reservoir_native.py'
+      - 'waterlab/engines.py'
+      - 'waterlab/run.py'
+      - 'scripts/install_airgr.sh'
+      - 'scripts/install_morl.sh'
+      - '.github/workflows/experimental-balance.yml'
   workflow_dispatch:
 permissions:
   contents: read
