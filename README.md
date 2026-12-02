@@ -56,6 +56,8 @@ This public repository can execute **sanitized public synthetic fixtures** submi
 
 The private local client uses the user's existing GitHub CLI authentication to trigger the workflow (Actions: write permission on this public repository). The public runner does not need access to the private repository or any private secret. See [the dispatch contract tests](tests/test_dispatch.py) and [the public execution workflow](.github/workflows/world-agent-public-dispatch.yml).
 
+**Generated drainage RTC tool:** `drainage.generated_rtc` uses the bounded `GEN-SWMM-DRAINAGE-GRAPH@0.1.0` grammar (`fan_in`, `serial_trunk`, `balanced_merge`; 1–4 branches; optional storage). It generates a new synthetic SWMM INP from allowlisted parameters and exercises the native `V1.target_setting` actuator while observing `JT.depth`. See [topology matrix validation](https://github.com/Hu-py/WaterArena-Lab/actions/runs/46821354345) and [complete dispatch-to-native-run validation](https://github.com/Hu-py/WaterArena-Lab/actions/runs/46823083398). All generated forcing/parameters are synthetic and uncalibrated; successful execution is not scientific acceptance.
+
 ## Additional component experiments
 
 - [Reservoir-to-field irrigation exchange](https://github.com/Hu-py/WaterArena-Lab/actions/workflows/reservoir-irrigation.yml): native MORL release constrains dated DSSAT irrigation schedules, with a typed daily water-volume split and bypass check. This is a one-way boundary, not crop feedback or complete farm water balance.
