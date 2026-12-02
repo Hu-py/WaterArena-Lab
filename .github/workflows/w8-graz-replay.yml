@@ -1,0 +1,41 @@
+name: W8 Graz recorded-rainfall source replay
+on:
+  pull_request:
+    paths:
+      - 'waterlab/graz_observed_replay.py'
+      - 'tests/test_graz_observed_replay.py'
+      - '.github/workflows/w8-graz-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PYTHONHASHSEED: '0'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_graz_observed_replay.py -v
+      - run: python -m pip install -r requirements/hydraulics.txt
+      - name: Three calendar-stratified source rainfall and original-model response replays
+        run: |
+          mkdir -p results-replay
+          status=0
+          python -m waterlab.graz_observed_replay run --fetch --archive "$RUNNER_TEMP/graz.zip" --out "$RUNNER_TEMP/graz-replay" || status=1
+          cp "$RUNNER_TEMP/graz-replay/receipt.json" results-replay/receipt.json || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-graz-source-replay-aggregate
+          path: results-replay/receipt.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,94 @@
+name: W8 offline spatial generation and reference subworld
+on:
+  pull_request:
+    paths:
+      - 'waterlab/offline_spatial.py'
+      - 'waterlab/geometry_reconcile.py'
+      - 'tests/test_geometry_reconcile.py'
+      - 'waterlab/reference_subworld.py'
+      - 'tests/test_reference_subworld.py'
+      - '.github/workflows/w8-offline-subworld.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structural:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_reference_subworld.py -v
+      - run: python -m unittest discover -s tests -p test_world_validity.py -v
+      - run: python -m unittest discover -s tests -p test_geometry_reconcile.py -v
+  spatial-cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [andorra, london]
+    env:
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch and verify upstream public geospatial cache
+        run: python -m waterlab.offline_spatial fetch --site "$SITE" --cache "$RUNNER_TEMP/w8-cache"
+        env:
+          SITE: ${{ matrix.site }}
+      - name: Install pinned upstream package and native solver in separate job
+        run: |
+          mkdir -p "$RUNNER_TEMP/w8-package" results-offline
+          python -m pip download --no-deps --no-binary swmmanywhere swmmanywhere==0.2.4 -d "$RUNNER_TEMP/w8-package"
+          echo "46e09472098ade172581594893732fdfe2c1bcbb7e6296963df2ff45d2dca625  $RUNNER_TEMP/w8-package/swmmanywhere-0.2.4.tar.gz" | sha256sum -c -
+          python -m pip install "$RUNNER_TEMP/w8-package/swmmanywhere-0.2.4.tar.gz" affine==2.4.0 pyswmm==2.1.0 swmm-toolkit==0.16.1
+          python -m pip freeze > results-offline/packages.txt
+      - name: Generate new INP using cached spatial inputs and native original-forcing run
+        env:
+          SITE: ${{ matrix.site }}
+        run: python -m waterlab.offline_spatial run --site "$SITE" --cache "$RUNNER_TEMP/w8-cache" --work "$RUNNER_TEMP/w8-spatial" --report results-offline/receipt.json --geometry-mode reconciled
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-reconciled-${{ matrix.site }}-aggregate
+          path: results-offline/*
+          if-no-files-found: warn
+          retention-days: 14
+  reference-subworld:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements/hydraulics.txt
+      - name: Download pinned reference model (ephemeral; no redistribution)
+        run: |
+          mkdir -p "$RUNNER_TEMP/w8-parent" results-subworld
+          curl --fail --location --max-time 120 'https://raw.githubusercontent.com/gandresr/MatSWMM/24fea51e435df9b160c65e539b3d0d31dc640c3e/MatSWMM%205.1.009/Matlab%20module/SWMM%20Matlab/swmm_files/RedChicoSur_Gates.INP' -o "$RUNNER_TEMP/w8-parent/reference.inp"
+          echo "9d185d254793aa93611e27db165471a7f2d58de1671a517744dcb498ba3ce974  $RUNNER_TEMP/w8-parent/reference.inp" | sha256sum -c -
+      - name: Extract closed native component and compare parent-child responses
+        run: |
+          status=0
+          python -m waterlab.reference_subworld --inp "$RUNNER_TEMP/w8-parent/reference.inp" --outfall DESC --coordinates unknown --out "$RUNNER_TEMP/w8-child" || status=1
+          cp "$RUNNER_TEMP/w8-child/extraction_receipt.json" results-subworld/extraction.json || status=1
+          cp "$RUNNER_TEMP/w8-child/experiment_receipt.json" results-subworld/experiment.json || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-reference-subworld-aggregate
+          path: results-subworld/*.json
+          if-no-files-found: warn
+          retention-days: 14
