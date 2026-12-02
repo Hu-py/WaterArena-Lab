@@ -287,9 +287,17 @@ def validate_request(request: dict, tool_id: str, parameters: dict) -> dict:
     return spec
 
 def validate_event(event: dict) -> dict:
-    require(isinstance(event, dict) and event.get("action") == "waterarena_world_build_v1",
-            "Unsupported repository_dispatch event type")
-    payload = event.get("client_payload")
+    require(isinstance(event, dict), "Workflow event must be an object")
+    inputs = event.get("inputs")
+    require(isinstance(inputs, dict) and set(inputs) == {"request_id", "tool_id", "payload_json"},
+            "Malformed workflow_dispatch inputs")
+    raw = inputs["payload_json"]
+    require(isinstance(raw, str) and 0 < len(raw.encode("utf-8")) <= 60000,
+            "Dispatch JSON must be a nonempty string no larger than 60 KB")
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Invalid dispatch JSON") from exc
     require(isinstance(payload, dict) and set(payload) == {
         "schema_version", "request_id", "request", "request_sha256", "tool_id", "parameters"
     }, "Malformed dispatch payload")
@@ -297,6 +305,8 @@ def validate_event(event: dict) -> dict:
     require(isinstance(payload["request_id"], str) and
             re.fullmatch(r"[0-9a-f]{32}", payload["request_id"]) is not None,
             "Invalid request ID")
+    require(inputs["request_id"] == payload["request_id"] and inputs["tool_id"] == payload["tool_id"],
+            "Workflow input metadata differs from the signed payload fields")
     require(isinstance(payload["request_sha256"], str) and
             payload["request_sha256"] == digest(payload["request"]),
             "Build request digest mismatch")
