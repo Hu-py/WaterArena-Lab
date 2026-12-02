@@ -119,6 +119,7 @@ def native_collect(inp,out,sample_seconds=300,selection=None):
     if selection is None:selection={k:set(m[k]) for k in ("nodes","links","catchments")}
     rpt,binfile=out/"native.rpt",out/"native.out"
     last=0.; samples={}; start_cwd=Path.cwd();maxdepth=0.;maxflow=0.;maxflood=0.
+    mass_balance_api={}; maxrunoff=0.
     try:
         os.chdir(inp.parent)
         with Simulation(str(inp),str(rpt),str(binfile)) as sim:
@@ -128,6 +129,12 @@ def native_collect(inp,out,sample_seconds=300,selection=None):
             si={x.subcatchmentid.upper():x.subcatchmentid for x in subs}
             require(set(ni)==set(m["nodes"]) and set(li)==set(m["links"]) and set(si)==set(m["catchments"]),"Native inventory mismatch")
             require(selection["nodes"]<=set(ni) and selection["links"]<=set(li) and selection["catchments"]<=set(si),"Selected native inventory absent")
+            def final_mass_balance():
+                # PySWMM 2.1.0 invokes after_end after swmm_end and before
+                # swmm_close. This is the finalized solver-native ledger.
+                mass_balance_api.update(runoff_continuity_error_pct=float(sim.runoff_error),
+                                        routing_continuity_error_pct=float(sim.flow_routing_error))
+            sim.add_after_end(final_mass_balance)
             sim.step_advance(sample_seconds);sim.start()
             start=sim.start_time;horizon=(sim.end_time-start).total_seconds()
             require(0<horizon<=86400*2,"Pilot horizon limited to two days")
@@ -142,19 +149,32 @@ def native_collect(inp,out,sample_seconds=300,selection=None):
                 require(all(math.isfinite(v) for row in (d,f,flood,runoff) for v in row.values()),"Nonfinite native state")
                 require(min(d.values(),default=0)>=-1e-8,"Negative depth")
                 samples[t]={"depth_m":d,"flow_m3s":f,"flooding_m3s":flood,"runoff_m3s":runoff}
-                maxdepth=max(maxdepth,max(d.values(),default=0));maxflow=max(maxflow,max(map(abs,f.values()),default=0));maxflood=max(maxflood,max(flood.values(),default=0))
+                maxdepth=max(maxdepth,max(d.values(),default=0));maxflow=max(maxflow,max(map(abs,f.values()),default=0));maxflood=max(maxflood,max(flood.values(),default=0));maxrunoff=max(maxrunoff,max(runoff.values(),default=0))
     finally:os.chdir(start_cwd)
     require(len(samples)>0 and horizon-sample_seconds-1<=last<=horizon+1,"Incomplete native horizon")
     require(file_sha(inp)==m["source_sha256"],"Input changed during native run")
     diag=report_diagnostics(rpt.read_text(errors="replace"))
-    continuity={k:diag[k] for k in ("runoff_continuity_error_pct","routing_continuity_error_pct")}
-    passed=not diag["error_lines"] and all(v is not None and abs(v)<=5 for v in continuity.values())
+    report_values={k:diag[k] for k in ("runoff_continuity_error_pct","routing_continuity_error_pct")}
+    # Report parser may miss a table; preserve missing status and independently
+    # record the finalized SWMM API values. Never set missing values to zero.
+    continuity={k:mass_balance_api.get(k) for k in report_values}
+    continuity={k:v if v is not None and math.isfinite(v) else None for k,v in continuity.items()}
+    consistent=all(rv is None or (continuity[k] is not None and abs(rv-continuity[k])<=.0011)
+                   for k,rv in report_values.items())
+    passed=not diag["error_lines"] and consistent and all(v is not None and abs(v)<=5 for v in continuity.values())
+    continuity_lines=[line.strip() for line in rpt.read_text(errors="replace").splitlines()
+                      if re.search(r"Runoff Quantity Continuity|Flow Routing Continuity|Continuity Error\s*\(%\)",line,re.I)]
     result={"status":"passed_engineering_native" if passed else "failed_engineering_native_gate",
             "input_sha256":file_sha(inp),"report_sha256":file_sha(rpt),"horizon_seconds":horizon,
             "last_observed_seconds":last,"observed_steps":len(samples),"sample_seconds":sample_seconds,
             "selected_node_count":len(selection["nodes"]),"selected_link_count":len(selection["links"]),
             "selected_catchment_count":len(selection["catchments"]),"max_depth_m":maxdepth,
-            "max_abs_link_flow_m3s":maxflow,"max_node_flooding_m3s":maxflood,**continuity,
+            "max_abs_link_flow_m3s":maxflow,"max_node_flooding_m3s":maxflood,"max_subcatchment_runoff_m3s":maxrunoff,**continuity,
+            "mass_balance_api":"PySWMM 2.1.0 after_end, finalized solver ledger",
+            "mass_balance_report_values":report_values,
+            "report_and_api_consistent_where_available":consistent,
+            "report_missing_mass_balance_fields":[k for k,v in report_values.items() if v is None],
+            "report_continuity_heading_and_error_lines":continuity_lines,
             "native_warning_count":len(diag["warning_lines"]),"native_error_count":len(diag["error_lines"]),
             "no_nodes_flooded_reported":diag["no_nodes_flooded_reported"],
             "scope":"sampled native response, not calibration or independent observed-data validity"}

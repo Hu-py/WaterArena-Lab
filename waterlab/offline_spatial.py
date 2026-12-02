@@ -122,7 +122,7 @@ def spatial_checks(paths,crs):
         report[role]={"nodes":graph.number_of_nodes(),"edges":graph.number_of_edges()}
     return report
 
-def run(site,cache,work,report):
+def run(site,cache,work,report,geometry_mode="upstream"):
     cache,work,report=(Path(x).resolve() for x in (cache,work,report))
     require(metadata.version("swmmanywhere")==VERSION,"Unexpected package version")
     manifest=verify_cache(site,cache)
@@ -132,7 +132,7 @@ def run(site,cache,work,report):
     for role,p in paths.items():shutil.copy2(cache/p.name,p)
     state={"record_type":"w8_offline_swmmanywhere_receipt","site":site,"upstream_package":VERSION,
            "upstream_commit":UPSTREAM,"cache_manifest_sha256":file_sha(cache/"cache_manifest.json"),
-           "cache_manifest":manifest,"status":"running","world_admission":"blocked_pending_independent_physical_validation",
+           "cache_manifest":manifest,"geometry_mode":geometry_mode,"status":"running","world_admission":"blocked_pending_independent_physical_validation",
            "scientific_acceptance":False,"registry_publication":False}
     write(report,state)
     try:
@@ -145,13 +145,23 @@ def run(site,cache,work,report):
                 "run_model":False}
         # The published upstream implementation deletes cached street data
         # if allowable_networks is overridden. Do not set that option here.
-        state["graph_functions"]=load_config(validation=False)["graphfcn_list"]
+        default=load_config(validation=False)["graphfcn_list"]
+        hooks=[]
+        if geometry_mode=="reconciled":
+            from .geometry_reconcile import register_hooks,pipeline_with_hooks
+            hooks=register_hooks()
+            config["graphfcn_list"]=pipeline_with_hooks(default)
+        else:
+            require(geometry_mode=="upstream","Unknown geometry mode")
+        state["graph_functions"]=config.get("graphfcn_list",default)
         state["parameter_overrides"]=spec["parameter_overrides"]
         state["package_versions"]={k:metadata.version(k) for k in
             ("swmmanywhere","pyswmm","swmm-toolkit","numpy","networkx","affine","pywbt","rasterio")}
         set_verbose(True)
         with deny_python_network():
             inp,metrics=swmmanywhere(config)
+        state["geometry_hook_reports"]=hooks
+        if geometry_mode=="reconciled":require(len(hooks)==2,"Geometry hooks did not both execute")
         inp=Path(inp).resolve()
         require(inp.suffix.lower()==".inp" and inp.is_file() and work in inp.parents,"Upstream did not generate INP")
         require(metrics is None,"Unexpected self-comparison result")
@@ -194,11 +204,13 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("action",choices=("fetch","run"));p.add_argument("--site",choices=SITES,required=True)
     p.add_argument("--cache",type=Path,required=True);p.add_argument("--work",type=Path);p.add_argument("--report",type=Path)
+    p.add_argument("--geometry-mode",choices=("upstream","reconciled"),default="upstream")
     a=p.parse_args()
     if a.action=="fetch":public_cache(a.site,a.cache)
     else:
         require(a.work is not None and a.report is not None,"Work and receipt paths required")
-        s=run(a.site,a.cache,a.work,a.report)
-        print(json.dumps({k:s.get(k) for k in ("site","status","native_status","generated_inp_sha256","candidate_profile","native")},allow_nan=False))
+        s=run(a.site,a.cache,a.work,a.report,a.geometry_mode)
+        print(json.dumps({k:s.get(k) for k in ("site","status","geometry_mode","geometry_hook_reports","native_status","generated_inp_sha256","candidate_profile","native")},allow_nan=False))
         require(s["native_status"]=="passed_engineering_native","Generated original-forcing native gate failed")
+        require(s["candidate_profile"]["structural_status"]=="passed","Generated World structural gate failed")
 if __name__=="__main__":main()

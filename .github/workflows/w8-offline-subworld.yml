@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'waterlab/offline_spatial.py'
+      - 'waterlab/geometry_reconcile.py'
+      - 'tests/test_geometry_reconcile.py'
       - 'waterlab/reference_subworld.py'
       - 'tests/test_reference_subworld.py'
       - '.github/workflows/w8-offline-subworld.yml'
@@ -21,6 +23,7 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_reference_subworld.py -v
       - run: python -m unittest discover -s tests -p test_world_validity.py -v
+      - run: python -m unittest discover -s tests -p test_geometry_reconcile.py -v
   spatial-cache:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -51,11 +54,11 @@ jobs:
       - name: Generate new INP using cached spatial inputs and native original-forcing run
         env:
           SITE: ${{ matrix.site }}
-        run: python -m waterlab.offline_spatial run --site "$SITE" --cache "$RUNNER_TEMP/w8-cache" --work "$RUNNER_TEMP/w8-spatial" --report results-offline/receipt.json
+        run: python -m waterlab.offline_spatial run --site "$SITE" --cache "$RUNNER_TEMP/w8-cache" --work "$RUNNER_TEMP/w8-spatial" --report results-offline/receipt.json --geometry-mode reconciled
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: w8-offline-${{ matrix.site }}-aggregate
+          name: w8-reconciled-${{ matrix.site }}-aggregate
           path: results-offline/*
           if-no-files-found: warn
           retention-days: 14
