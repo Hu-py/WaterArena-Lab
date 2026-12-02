@@ -1,0 +1,30 @@
+name: World Agent public dispatch contract tests
+on:
+  pull_request:
+    paths:
+      - 'waterlab/dispatch.py'
+      - 'tests/test_dispatch.py'
+      - '.github/workflows/world-agent-dispatch-contracts.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'waterlab/dispatch.py'
+      - 'tests/test_dispatch.py'
+      - '.github/workflows/world-agent-dispatch-contracts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile public dispatcher and tests
+        run: python -m compileall -q waterlab/dispatch.py tests/test_dispatch.py
+      - name: Run privacy and allowlist contract tests
+        run: python -m unittest discover -s tests -p 'test_dispatch.py' -v
