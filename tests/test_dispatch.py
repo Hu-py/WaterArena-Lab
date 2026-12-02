@@ -31,6 +31,12 @@ class PublicDispatchContractTests(unittest.TestCase):
             "payload_json": json.dumps(payload, separators=(",", ":")),
         }}
 
+    def payload(self, event):
+        return json.loads(event["inputs"]["payload_json"])
+
+    def save_payload(self, event, payload):
+        event["inputs"]["payload_json"] = json.dumps(payload, separators=(",", ":"))
+
     def test_every_allowlisted_tool_accepts_its_exact_contract(self):
         for tool_id in TOOL_SPECS:
             with self.subTest(tool_id=tool_id):
@@ -39,51 +45,66 @@ class PublicDispatchContractTests(unittest.TestCase):
 
     def test_private_scenario_identifier_is_rejected(self):
         event = self.event_for("ef5.comb")
-        event["client_payload"]["request"]["scenario_ref"]["scenario_id"] = "SCN-PRIVATE-ARTICLE-001"
-        event["client_payload"]["request_sha256"] = digest(event["client_payload"]["request"])
+        payload = self.payload(event)
+        payload["request"]["scenario_ref"]["scenario_id"] = "SCN-PRIVATE-ARTICLE-001"
+        payload["request_sha256"] = digest(payload["request"])
+        self.save_payload(event, payload)
         with self.assertRaises(ValueError):
             validate_event(event)
 
     def test_public_visibility_must_be_explicit(self):
         event = self.event_for("ef5.comb")
-        event["client_payload"]["request"]["execution_visibility"] = "private"
-        event["client_payload"]["request_sha256"] = digest(event["client_payload"]["request"])
+        payload = self.payload(event)
+        payload["request"]["execution_visibility"] = "private"
+        payload["request_sha256"] = digest(payload["request"])
+        self.save_payload(event, payload)
         with self.assertRaises(ValueError):
             validate_event(event)
 
     def test_request_digest_detects_tampering(self):
         event = self.event_for("ef5.comb")
-        event["client_payload"]["request"]["duration_seconds"] += 3600
+        payload = self.payload(event)
+        payload["request"]["duration_seconds"] += 3600
+        self.save_payload(event, payload)
         with self.assertRaises(ValueError):
             validate_event(event)
 
     def test_unknown_tool_is_rejected(self):
         event = self.event_for("ef5.comb")
-        event["client_payload"]["tool_id"] = "waterlab.arbitrary_python"
+        payload = self.payload(event)
+        payload["tool_id"] = "waterlab.arbitrary_python"
+        event["inputs"]["tool_id"] = payload["tool_id"]
+        self.save_payload(event, payload)
         with self.assertRaises(ValueError):
             validate_event(event)
 
     def test_parameters_cannot_override_the_fixture(self):
         event = self.event_for("ef5.comb")
-        event["client_payload"]["parameters"]["grid_rows"] = 999
+        payload = self.payload(event)
+        payload["parameters"]["grid_rows"] = 999
+        self.save_payload(event, payload)
         with self.assertRaises(ValueError):
             validate_event(event)
 
     def test_unknown_physical_process_is_rejected(self):
         event = self.event_for("ef5.comb")
-        event["client_payload"]["request"]["physical_requirements"]["process_types"].append("floodplain_inundation")
-        event["client_payload"]["request_sha256"] = digest(event["client_payload"]["request"])
+        payload = self.payload(event)
+        payload["request"]["physical_requirements"]["process_types"].append("floodplain_inundation")
+        payload["request_sha256"] = digest(payload["request"])
+        self.save_payload(event, payload)
         with self.assertRaises(ValueError):
             validate_event(event)
 
     def test_exchange_mismatch_is_rejected(self):
         event = self.event_for("coupling.gr4j_reservoir")
-        event["client_payload"]["request"]["exchanges"][0]["interval_seconds"] = 3600
-        event["client_payload"]["request_sha256"] = digest(event["client_payload"]["request"])
+        payload = self.payload(event)
+        payload["request"]["exchanges"][0]["interval_seconds"] = 3600
+        payload["request_sha256"] = digest(payload["request"])
+        self.save_payload(event, payload)
         with self.assertRaises(ValueError):
             validate_event(event)
 
-    def test_wrong_event_type_is_rejected(self):
+    def test_wrong_event_metadata_is_rejected(self):
         event = self.event_for("ef5.comb")
         event["inputs"]["tool_id"] = "arbitrary_command"
         with self.assertRaises(ValueError):
@@ -91,7 +112,9 @@ class PublicDispatchContractTests(unittest.TestCase):
 
     def test_extra_payload_fields_are_rejected(self):
         event = self.event_for("ef5.comb")
-        event["client_payload"]["shell_command"] = "do-not-run"
+        payload = self.payload(event)
+        payload["shell_command"] = "do-not-run"
+        self.save_payload(event, payload)
         with self.assertRaises(ValueError):
             validate_event(event)
 
