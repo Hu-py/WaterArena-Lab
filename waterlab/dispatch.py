@@ -56,10 +56,11 @@ IRRIGATION_EDGE = _edge(RES, AGR, "2020-04-15T00:00:00Z", 84)
 TOOL_SPECS = {
     "drainage.generated_rtc": {
         "world_types": [DRAIN],
-        "physical": _physical([DRAIN],
+        "physical": {**_physical([DRAIN],
             "rain_gage subcatchment junction conduit outfall orifice storage",
             "rainfall_runoff infiltration hydraulic_routing",
             "junction_depth orifice_flow"),
+            "required_capabilities": ["run_forward_model", "read_state", "control_component"]},
         "duration_seconds": 7200,
         "parameters": None,
         "minimum_supported_counts": {"rain_gage": 1, "subcatchment": 1,
@@ -294,7 +295,6 @@ def validate_request(request: dict, tool_id: str, parameters: dict) -> dict:
     require(set(physical["compatible_world_type_ids"]) == set(spec["world_types"]),
             "World Type mismatch")
     if tool_id == "drainage.generated_rtc":
-        spec["physical"]["required_capabilities"].append("control_component")
         if "storage" in physical["component_types"]:
             require(parameters["include_storage"], "Scenario requires storage but generator disabled it")
     for key in REQ_FIELDS:
@@ -381,7 +381,7 @@ def execute(event: dict, output: Path, morl_root: str | None = None,
     dump(output / "dispatch_payload.json", payload)
     dump(output / "tool_spec.json", {
         "tool_id": tool_id, "duration_seconds": spec["duration_seconds"],
-        "parameters": spec["parameters"], "scope": spec["scope"],
+        "parameters": params, "scope": spec["scope"],
     })
     native = output / "native"
     native_result = None
