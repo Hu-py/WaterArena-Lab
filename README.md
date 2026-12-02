@@ -42,6 +42,20 @@ For native model setup, see the `scripts/` directory and the [Actions workflows]
 
 中文：这里是公开的原生水模型实验与验证仓库。所有例子均为独立可运行的合成测试，不包含未发表论文、场景提取算法、自主模型选择逻辑或私有数据。请以 Actions 实际运行状态判断实验是否通过。
 
+## Private World Agent integration / 私有 World Agent 接口
+
+This public repository can execute **sanitized public synthetic fixtures** submitted by the private `Hu-py/Water-AWM` World Agent. The private planner and Scenario extraction logic remain outside this repository.
+
+- Trigger: `workflow_dispatch` with a request ID, allowlisted tool ID and bounded JSON payload.
+- Public entrypoint: `waterlab.dispatch`.
+- The runner accepts only an explicit `synthetic_engineering_fixture` request with `execution_visibility=public` and a `PUBLIC-SYNTH-*` Scenario reference.
+- Tool IDs and parameter sets are allowlisted in `waterlab/dispatch.py`; no arbitrary module, shell command, filesystem path, model name or parameter override is accepted.
+- Each run records the exact public source commit, request digest, tool ID, native evidence and a `world-build-<request_id>` Artifact (14-day retention).
+- Public runs are visible to everyone. Never send private Scenario text, unpublished paper content, personal data, credentials, private datasets or non-public forcing files.
+- The public runner records engineering evidence only. It never promotes a World Registry record or asserts scientific acceptance.
+
+The private local client uses the user's existing GitHub CLI authentication to trigger the workflow (Actions: write permission on this public repository). The public runner does not need access to the private repository or any private secret. See [the dispatch contract tests](tests/test_dispatch.py) and [the public execution workflow](.github/workflows/world-agent-public-dispatch.yml).
+
 ## Additional component experiments
 
 - [Reservoir-to-field irrigation exchange](https://github.com/Hu-py/WaterArena-Lab/actions/workflows/reservoir-irrigation.yml): native MORL release constrains dated DSSAT irrigation schedules, with a typed daily water-volume split and bypass check. This is a one-way boundary, not crop feedback or complete farm water balance.
