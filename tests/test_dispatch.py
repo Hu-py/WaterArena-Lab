@@ -1,4 +1,5 @@
 import copy
+import json
 import unittest
 
 from waterlab.common import digest
@@ -24,7 +25,11 @@ class PublicDispatchContractTests(unittest.TestCase):
             "tool_id": tool_id,
             "parameters": copy.deepcopy(spec["parameters"]),
         }
-        return {"action": "waterarena_world_build_v1", "client_payload": payload}
+        return {"inputs": {
+            "request_id": payload["request_id"],
+            "tool_id": tool_id,
+            "payload_json": json.dumps(payload, separators=(",", ":")),
+        }}
 
     def test_every_allowlisted_tool_accepts_its_exact_contract(self):
         for tool_id in TOOL_SPECS:
@@ -80,7 +85,7 @@ class PublicDispatchContractTests(unittest.TestCase):
 
     def test_wrong_event_type_is_rejected(self):
         event = self.event_for("ef5.comb")
-        event["action"] = "arbitrary_command"
+        event["inputs"]["tool_id"] = "arbitrary_command"
         with self.assertRaises(ValueError):
             validate_event(event)
 
