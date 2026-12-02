@@ -47,10 +47,21 @@ def parse_sections(text):
             result.setdefault(current, [])
         elif current:
             # Keep semicolons within quoted external paths; no evaluation.
+            if current == "TITLE":
+                # Free-form title is not a tokenized hydraulic input.
+                result[current].append([line])
+                continue
             lexer = shlex.shlex(line, posix=True)
             lexer.whitespace_split = True
+            # SWMM file paths and labels use double quotes. Apostrophes in
+            # names and backslashes in Windows paths are literal characters.
+            lexer.quotes = '"'
+            lexer.escape = ""
             lexer.commenters = ";"
-            parts = list(lexer)
+            try:
+                parts = list(lexer)
+            except ValueError as exc:
+                raise ValueError("Unsupported SWMM token quoting in ["+current+"]") from exc
             if parts:
                 result[current].append(parts)
     return result

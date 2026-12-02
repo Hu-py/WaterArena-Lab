@@ -69,16 +69,26 @@ def intake(archive,out):
         require(len(model_files)==1 and len(meta)==1,"Ambiguous source model/metadata")
         p=out/"reference.inp";p.write_bytes(z.read(model_files[0]))
         state["model_sha256"]=file_sha(p)
-        # Data paper documents EPSG:31256; geometry still screened independently.
-        m=model(p);state["structural_profile"]=profile(m,"projected_m")[0]
-        s=parse_sections(p.read_text(encoding="utf-8-sig"))
-        state["native_dependency_counts"]={k:len(s.get(k,[])) for k in ("RAINGAGES","TIMESERIES","DWF","INFLOWS","RDII","CONTROLS","FILES","CURVES","PATTERNS","POLLUTANTS","SNOWPACKS")}
-        state["native_gage_sources"]=[{"format":r[1],"interval":r[2],"source_type":r[4]} for r in s.get("RAINGAGES",[]) if len(r)>4]
+        write(out/"receipt.json",state)
+        # Independently retain source metadata even if native text parser
+        # does not yet support a section. Never rewrite original INP.
         metadata=z.read(meta[0]);parsed=json.loads(metadata.decode("utf-8-sig"))
         state["metadata_sha256"]=hashlib.sha256(metadata).hexdigest()
         state["metadata_root_keys"]=list(parsed) if isinstance(parsed,dict) else []
+        state["native_dependency_counts"]={};state["native_gage_sources"]=[]
+        try:
+            # Data paper documents EPSG:31256.
+            s=parse_sections(p.read_text(encoding="utf-8-sig"))
+            state["native_dependency_counts"]={k:len(s.get(k,[])) for k in ("RAINGAGES","TIMESERIES","DWF","INFLOWS","RDII","CONTROLS","FILES","CURVES","PATTERNS","POLLUTANTS","SNOWPACKS")}
+            state["native_gage_sources"]=[{"format":r[1],"interval":r[2],"source_type":r[4]} for r in s.get("RAINGAGES",[]) if len(r)>4]
+            m=model(p);state["structural_profile"]=profile(m,"projected_m")[0]
+            state["native_inventory_status"]="profiled"
+        except (ValueError,KeyError,IndexError,UnicodeError) as exc:
+            state["native_inventory_status"]="review_required"
+            state["native_inventory_reason"]=str(exc)[:300]
+        write(out/"receipt.json",state)
         # Summarize actual CSV columns/time coverage, not data rows.
-        targets=[i for i in files if i.filename.lower().endswith(".csv") and any(k in i.filename.lower() for k in ("hydraulic data","precipitation data","wet_weather","wet-weather","events"))]
+        targets=[i for i in files if i.filename.lower().endswith(".csv") and any(k in i.filename.lower().replace("_"," ") for k in ("hydraulic data","precipitation data","wet weather","wet-weather","events"))]
         state["observation_files"]=[]
         for i in targets:
             data=z.read(i)
@@ -86,10 +96,10 @@ def intake(archive,out):
             except (UnicodeError,ValueError,csv.Error) as e:row={"status":"review_required","reason":type(e).__name__}
             state["observation_files"].append({"path":i.filename,"sha256":hashlib.sha256(data).hexdigest(),**row})
         require(state["observation_files"],"No observation files identified; inspect exact archive inventory")
-        state["status"]="source_inventory_completed"
+        state["status"]="source_inventory_completed" if state["native_inventory_status"]=="profiled" else "source_inventory_completed_model_review_required"
         state["observed_response_evaluation"]="blocked_pending_exact_sensor_port_unit_time_and_event_contract"
         write(out/"receipt.json",state)
-    print(json.dumps({k:state[k] for k in ("status","model_sha256","archive_sha256","metadata_root_keys","native_dependency_counts","native_gage_sources","observation_files")},allow_nan=False))
+    print(json.dumps({k:state[k] for k in ("status","model_sha256","archive_sha256","metadata_root_keys","native_inventory_status","native_dependency_counts","native_gage_sources","observation_files")},allow_nan=False))
     return state
 
 def main():

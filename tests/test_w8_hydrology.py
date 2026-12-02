@@ -60,6 +60,11 @@ class W8HydrologyTests(unittest.TestCase):
         r=runoff_ledger("Runoff Quantity Continuity  hectare-m mm\n********\nTotal Precipitation ... 1.000 5.000\nInfiltration Loss ..... nan nan\nContinuity Error (%) ... nan\n********\nFlow Routing Continuity")
         self.assertEqual(r["nonfinite_terms"],["Infiltration Loss","Continuity Error (%)"])
         self.assertIsNone(r["terms"]["Infiltration Loss"][0]["value"])
+    def test_swmm_apostrophe_and_windows_path(self):
+        s=parse_sections("[TITLE]\nA city's \"free-form title\n[RAINGAGES]\nR INTENSITY 0:05 1 FILE \"C:\\data\\rain file.dat\" ST MM\n[JUNCTIONS]\nCity's 10 2\n")
+        self.assertEqual(s["JUNCTIONS"][0][0],"City's")
+        self.assertEqual(s["RAINGAGES"][0][5],r"C:\data\rain file.dat")
+        self.assertEqual(s["TITLE"][0][0],"A city's \"free-form title")
     def test_timestamp_contract_not_assumed(self):
         r=time_summary(b"time,flow\n2011-01-01T00:00:00+01:00,1\n2011-01-01T00:03:00,2\n")
         self.assertEqual(r["offset_aware_count"],1)

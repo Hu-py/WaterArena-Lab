@@ -275,7 +275,19 @@ def run(inp,source_receipt,out):
                 p=folder/"variant.inp";p.write_text(forcing_variant(combined.read_text(),intensity))
                 a,b=model(combined),model(p)
                 require(all(a[k]==b[k] for k in ("nodes","links","coordinates","catchments","gages")),"Stress changed World geometry")
-                row.update(native=physical_response(p,folder/"native",sample=30))
+                from .world_native_stress import OPTION_VALUES
+                def physical_sections(path):
+                    s=parse_sections(path.read_text())
+                    s={k:v for k,v in s.items() if k not in ("RAINGAGES","TIMESERIES")}
+                    s["OPTIONS"]=[r for r in s["OPTIONS"] if r[0].upper() not in OPTION_VALUES]
+                    return s
+                fixed=physical_sections(combined)
+                require(fixed==physical_sections(p),"Stress changed fixed native physics")
+                def digest(value):
+                    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+                row.update(fixed_world_inp_sha256=file_sha(combined),physical_sections_sha256=digest(fixed),
+                           forcing_contract_sha256=digest({k:v for k,v in parse_sections(p.read_text()).items() if k in ("OPTIONS","RAINGAGES","TIMESERIES")}),
+                           fixed_physics_verified=True,native=physical_response(p,folder/"native",sample=30))
                 row["status"]=row["native"]["status"]
             except Exception as e:row.update(status="execution_failed",reason=type(e).__name__+": "+str(e)[:400])
             state["stress"].append(row);write(out/"receipt.json",state)
