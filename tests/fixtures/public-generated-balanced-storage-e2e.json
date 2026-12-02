@@ -1,0 +1,58 @@
+{
+  "scenario_ref": {
+    "scenario_id": "PUBLIC-SYNTH-E2E-BALANCED-STORAGE-4",
+    "version": "0.1.0"
+  },
+  "scope": "synthetic_engineering_fixture",
+  "execution_visibility": "public",
+  "physical_requirements": {
+    "compatible_world_type_ids": [
+      "WTYPE-URBAN-DRAINAGE"
+    ],
+    "component_types": [
+      "rain_gage",
+      "subcatchment",
+      "junction",
+      "conduit",
+      "outfall",
+      "orifice",
+      "storage"
+    ],
+    "process_types": [
+      "rainfall_runoff",
+      "infiltration",
+      "hydraulic_routing"
+    ],
+    "state_variables": [
+      "junction_depth",
+      "orifice_flow"
+    ],
+    "data_roles": [
+      "forcing"
+    ],
+    "required_capabilities": [
+      "run_forward_model",
+      "read_state",
+      "control_component"
+    ]
+  },
+  "duration_seconds": 7200,
+  "minimum_component_counts": {
+    "rain_gage": 1,
+    "subcatchment": 4,
+    "junction": 7,
+    "conduit": 7,
+    "outfall": 1,
+    "orifice": 1,
+    "storage": 1
+  },
+  "exchanges": [],
+  "generation_spec": {
+    "generator_id": "GEN-SWMM-DRAINAGE-GRAPH",
+    "generator_version": "0.1.0",
+    "seed": 9821,
+    "branch_count": 4,
+    "topology_mode": "balanced_merge",
+    "include_storage": true
+  }
+}
