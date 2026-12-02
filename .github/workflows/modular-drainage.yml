@@ -1,0 +1,43 @@
+name: Modular drainage v0.2 native validation
+on:
+  pull_request:
+    paths:
+      - 'waterlab/modular_drainage*.py'
+      - 'tests/test_modular_drainage.py'
+      - '.github/workflows/modular-drainage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_modular_drainage.py' -v
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [parallel, cross_connected, split_rejoin, mixed_equipment]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements/hydraulics.txt
+      - run: python -m waterlab.modular_drainage_native --case "${{ matrix.case }}" --out "$RUNNER_TEMP/modular"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modular-${{ matrix.case }}
+          path: ${{ runner.temp }}/modular
+          retention-days: 14
