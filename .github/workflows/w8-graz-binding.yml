@@ -1,0 +1,41 @@
+name: W8 Graz source binding and native replay
+on:
+  pull_request:
+    paths:
+      - 'waterlab/graz_binding_audit.py'
+      - 'tests/test_graz_binding_audit.py'
+      - '.github/workflows/w8-graz-binding.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHONHASHSEED: '0'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_graz_binding_audit.py -v
+      - run: python -m pip install -r requirements/hydraulics.txt pyproj==3.7.2
+      - name: Audit actual source metadata, native boundary and measurement clocks
+        run: |
+          mkdir -p results-graz
+          status=0
+          python -m waterlab.graz_binding_audit --fetch --archive "$RUNNER_TEMP/graz.zip" --out "$RUNNER_TEMP/graz-audit" --execute-original || status=1
+          cp "$RUNNER_TEMP/graz-audit/receipt.json" results-graz/receipt.json || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-graz-binding-aggregate
+          path: results-graz/receipt.json
+          if-no-files-found: warn
+          retention-days: 14
