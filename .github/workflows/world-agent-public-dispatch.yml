@@ -46,7 +46,7 @@ jobs:
             --event "$GITHUB_EVENT_PATH" \
             --out "$RUNNER_TEMP/validated-request.json"
       - name: Install SWMM and EPANET native dependencies
-        if: contains(fromJSON('["drainage.fixed","river.confluence","supply.loop"]'), inputs.tool_id)
+        if: contains(fromJSON('["drainage.fixed","drainage.generated_rtc","river.confluence","supply.loop"]'), inputs.tool_id)
         run: python -m pip install -r requirements/hydraulics.txt
       - name: Install pinned MORL4Water reservoir engine
         if: contains(fromJSON('["reservoir.single","reservoir.cascade","coupling.gr4j_reservoir","coupling.reservoir_irrigation"]'), inputs.tool_id)
