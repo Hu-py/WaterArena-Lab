@@ -46,7 +46,7 @@ For native model setup, see the `scripts/` directory and the [Actions workflows]
 
 This public repository can execute **sanitized public synthetic fixtures** submitted by the private `Hu-py/Water-AWM` World Agent. The private planner and Scenario extraction logic remain outside this repository.
 
-- Event: `repository_dispatch` / `waterarena_world_build_v1`.
+- Trigger: `workflow_dispatch` with a request ID, allowlisted tool ID and bounded JSON payload.
 - Public entrypoint: `waterlab.dispatch`.
 - The runner accepts only an explicit `synthetic_engineering_fixture` request with `execution_visibility=public` and a `PUBLIC-SYNTH-*` Scenario reference.
 - Tool IDs and parameter sets are allowlisted in `waterlab/dispatch.py`; no arbitrary module, shell command, filesystem path, model name or parameter override is accepted.
@@ -54,7 +54,7 @@ This public repository can execute **sanitized public synthetic fixtures** submi
 - Public runs are visible to everyone. Never send private Scenario text, unpublished paper content, personal data, credentials, private datasets or non-public forcing files.
 - The public runner records engineering evidence only. It never promotes a World Registry record or asserts scientific acceptance.
 
-The private local client uses the user's existing GitHub CLI authentication to submit the dispatch event. The public runner does not need access to the private repository or any private secret. See [the dispatch contract tests](tests/test_dispatch.py) and [the public execution workflow](.github/workflows/world-agent-public-dispatch.yml).
+The private local client uses the user's existing GitHub CLI authentication to trigger the workflow (Actions: write permission on this public repository). The public runner does not need access to the private repository or any private secret. See [the dispatch contract tests](tests/test_dispatch.py) and [the public execution workflow](.github/workflows/world-agent-public-dispatch.yml).
 
 ## Additional component experiments
 
