@@ -1,0 +1,75 @@
+name: World Agent public native execution
+run-name: World build ${{ github.event.client_payload.request_id }} | ${{ github.event.client_payload.tool_id }}
+
+on:
+  repository_dispatch:
+    types: [waterarena_world_build_v1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: waterarena-world-build-${{ github.event.client_payload.request_id }}
+  cancel-in-progress: false
+
+jobs:
+  native-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BUILD_OUT: ${{ runner.temp }}/waterarena-world-build
+      MORL_ROOT: /tmp/morl
+      EF5_ROOT: /tmp/EF5
+    steps:
+      - name: Checkout public execution engine
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate untrusted dispatch payload before installing models
+        run: |
+          python -m waterlab.dispatch validate-event \
+            --event "$GITHUB_EVENT_PATH" \
+            --out "$RUNNER_TEMP/validated-request.json"
+      - name: Install SWMM and EPANET native dependencies
+        if: contains(fromJSON('["drainage.fixed","river.confluence","supply.loop"]'), github.event.client_payload.tool_id)
+        run: python -m pip install -r requirements/hydraulics.txt
+      - name: Install pinned MORL4Water reservoir engine
+        if: contains(fromJSON('["reservoir.single","reservoir.cascade","coupling.gr4j_reservoir","coupling.reservoir_irrigation"]'), github.event.client_payload.tool_id)
+        run: bash scripts/install_morl.sh "$MORL_ROOT"
+      - name: Set up R for airGR
+        if: github.event.client_payload.tool_id == 'coupling.gr4j_reservoir'
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.4.3'
+          use-public-rspm: false
+      - name: Install pinned airGR model
+        if: github.event.client_payload.tool_id == 'coupling.gr4j_reservoir'
+        run: bash scripts/install_airgr.sh
+      - name: Install EF5 distributed watershed engine
+        if: contains(fromJSON('["ef5.comb","ef5.convergent"]'), github.event.client_payload.tool_id)
+        run: bash scripts/install_ef5.sh "$EF5_ROOT"
+      - name: Install BSM2 native treatment engine
+        if: contains(fromJSON('["bsm.trains2","bsm.trains3"]'), github.event.client_payload.tool_id)
+        run: bash scripts/install_bsm.sh
+      - name: Install DSSAT native crop engine
+        if: contains(fromJSON('["dssat.fields2","dssat.fields3","coupling.reservoir_irrigation"]'), github.event.client_payload.tool_id)
+        run: bash scripts/install_dssat.sh
+      - name: Execute selected allowlisted native construction recipe
+        run: |
+          python -m waterlab.dispatch execute-event \
+            --event "$GITHUB_EVENT_PATH" \
+            --out "$BUILD_OUT" \
+            --morl-root "$MORL_ROOT" \
+            --ef5-root "$EF5_ROOT"
+      - name: Publish public construction evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-build-${{ github.event.client_payload.request_id }}
+          path: ${{ runner.temp }}/waterarena-world-build/
+          if-no-files-found: warn
+          retention-days: 14
