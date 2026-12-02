@@ -136,7 +136,8 @@ def generate(scope_path,cache,receipt_path,work,out):
          "graphfcn_list":pipeline_with_hooks(default),"parameter_overrides":{},"run_model":False}
     require("real" not in cfg and "starting_graph" not in cfg,"Reference passed into generation")
     set_verbose(True)
-    with deny_python_network():inp,metrics=swmmanywhere(cfg)
+    from .catchment_spatial_audit import trace_upstream, audit_candidate
+    with trace_upstream(work/"catchment_trace.json"), deny_python_network():inp,metrics=swmmanywhere(cfg)
     inp=Path(inp).resolve()
     require(inp.is_file() and inp.suffix.lower()==".inp" and work in inp.parents and metrics is None,"No new native INP")
     require(len(hooks)==2 and all(file_sha(paths[k])==v["sha256"] for k,v in pins.items()),"Input bytes or geometry hooks failed")
@@ -146,6 +147,11 @@ def generate(scope_path,cache,receipt_path,work,out):
                  candidate_profile=p,geometry_hook_reports=hooks,
                  physics_scope="stormwater-style upstream model; combined sewer and R05 facility not assumed",
                  output_file_hashes={x:file_sha(inp.parent/x) for x in ("nodes.geoparquet","edges.geoparquet","subcatchments.geoparquet","graph.parquet")})
+    write(out,state)
+    try:
+        state["catchment_diagnostics"]=audit_candidate(inp,inp.parent/"subcatchments.geoparquet",inp.parent/"nodes.geoparquet",paths["elevation"],work/"catchment_trace.json",CRS)
+    except Exception as exc:
+        state["catchment_diagnostics"]={"status":"diagnostic_failed","reason":type(exc).__name__+": "+str(exc)[:500]}
     write(out,state)
 
 def footprint_comparison(a,b):
@@ -224,7 +230,14 @@ def run(archive,out,osm_source="overpass"):
                 try:state["footprint"]=footprint_comparison(ref,candidate)
                 except (ValueError,KeyError) as exc:state["footprint"]={"status":"review_required","reason":str(exc)}
                 write(receipt,state)
-                # Native baseline forcing in a fresh child. Not a recorded-event comparison.
+                # Native baseline forcing is not admissible after a structural failure.
+                # Never conceal the previous timeout; this is a separate run.
+                if g["candidate_profile"]["hard_failures"]:
+                    state["native_original_template_forcing"]={"status":"blocked_structural_failure","reason":"Native stress deferred until catchment physical errors resolved"}
+                    state["observed_comparison"]="blocked_missing_equivalent_R05_contributing_area_combined_sewer_boundary_and_independent_historical_input"
+                    write(receipt,state)
+                    print(json.dumps({"status":state["status"],"candidate_generated":True,"catchment_diagnostics":g.get("catchment_diagnostics"),"native_status":"blocked_structural_failure"},allow_nan=False))
+                    return
                 from .native_repeatability import dependencies
                 rain=dependencies(candidate);nd=out/"native"
                 try:
