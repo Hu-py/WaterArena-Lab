@@ -3,7 +3,7 @@ import struct
 import tempfile
 from pathlib import Path
 from datetime import timedelta
-from waterlab.graz_observed_replay import bins,overlaps,local_day,parse_time,variant,STATIONS,MINUTE,raw_binary_report_grid
+from waterlab.graz_observed_replay import bins,overlaps,local_day,parse_time,variant,STATIONS,MINUTE,raw_binary_report_grid,reporting_copy
 from waterlab.world_validity import parse_sections
 
 class GrazReplayTests(unittest.TestCase):
@@ -31,6 +31,16 @@ class GrazReplayTests(unittest.TestCase):
             with self.assertRaises(ValueError):raw_binary_report_grid(p,labels,a,a+2*MINUTE,60)
             create(p,raw)
             with self.assertRaises(ValueError):raw_binary_report_grid(p,labels,a,a+3*MINUTE,60)
+    def test_report_selectors_only(self):
+        s="[OPTIONS]\nFLOW_UNITS LPS\n[REPORT]\nCONTINUITY YES\nNODES NONE\nLINKS ALL\nAVERAGES NO\n[DWF]\nJ_R05 FLOW 2 P1\n"
+        v,r=reporting_copy(s)
+        a,b=parse_sections(s),parse_sections(v)
+        self.assertEqual(a["DWF"],b["DWF"])
+        self.assertEqual(a["OPTIONS"],b["OPTIONS"])
+        self.assertIn(["AVERAGES","NO"],b["REPORT"])
+        self.assertIn(["NODES","J_R05"],b["REPORT"])
+        self.assertIn(["LINKS","C_6500050","C_AR05","W_R05"],b["REPORT"])
+        self.assertTrue(r["only_output_selectors_changed"])
     def test_documented_gap_excluded(self):
         self.assertTrue(overlaps(local_day("2009-07-01"),local_day("2009-07-02"),[("2009-06-30","2009-08-29")]))
         self.assertFalse(overlaps(local_day("2009-06-01"),local_day("2009-06-02"),[("2009-06-30","2009-08-29")]))

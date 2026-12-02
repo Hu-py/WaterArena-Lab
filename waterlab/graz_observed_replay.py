@@ -182,6 +182,33 @@ def variant(original,event,tips):
     return result,{"physical_sections_sha256":digest(physical(s)),"clock_changes":options,"rainfall":rain,
                    "forcing_sha256":digest(new["TIMESERIES"]),"physical_sections_unchanged":True}
 
+def reporting_copy(original):
+    """Native output selection only, no changes to physics, event or solver."""
+    before=parse_sections(original)
+    selectors={"NODES":["NODES","J_R05"],"LINKS":["LINKS","C_6500050","C_AR05","W_R05"]}
+    report=before.get("REPORT",[])
+    aliases={"NODE":"NODES","LINK":"LINKS"}
+    def key(row):return aliases.get(row[0].upper(),row[0].upper())
+    require(not any(r[0].upper()=="DISABLED" and r[1].upper()=="YES" for r in report),"Source reporting disabled; review required")
+    rows=[r for r in report if key(r) not in selectors]
+    rows+=list(selectors.values())
+    result=[];active=False;done=False
+    for line in original.splitlines(keepends=True):
+        t=line.strip()
+        if t.startswith("["):
+            active=t.split("]",1)[0][1:].upper()=="REPORT"
+            if active:
+                require(not done,"Duplicate REPORT section");done=True
+                result.append("[REPORT]\n"+"\n".join(" ".join(r) for r in rows)+"\n");continue
+        if not active:result.append(line)
+    if not done:result.append("\n[REPORT]\n"+"\n".join(" ".join(r) for r in rows)+"\n")
+    result="".join(result);after=parse_sections(result)
+    require({k:v for k,v in before.items() if k!="REPORT"}=={k:v for k,v in after.items() if k!="REPORT"},"Reporting selection changed native configuration")
+    require([r for r in report if key(r) not in selectors]==[r for r in after["REPORT"] if key(r) not in selectors],"Non-selector report options changed")
+    require({key(r):r for r in after["REPORT"] if key(r) in selectors}==selectors,"Missing target reports")
+    return result,{"original_report":report,"execution_report":after["REPORT"],"only_output_selectors_changed":True,
+                   "scope":"reporting nodes/links only; unchanged physical model and original aggregation settings"}
+
 def raw_binary_report_grid(binary,wrapper_times,expected_start,expected_end,step_seconds):
     """Verify the actual SWMM binary REAL8 dates, not the wrapper's labels.
 
@@ -241,11 +268,15 @@ def native_child(inp,out):
     from swmm.toolkit.shared_enum import LinkAttribute,NodeAttribute
     inp,out=Path(inp).resolve(),Path(out).resolve();out.mkdir(parents=True,exist_ok=False)
     src=file_sha(inp);rpt=out/"native.rpt";binary=out/"native.out"
+    text,reporting=reporting_copy(inp.read_text(encoding="utf-8-sig"))
+    execution=out/"reporting.inp";execution.write_text(text)
+    execution_sha=file_sha(execution)
+    write(out/"receipt.json",{"status":"running","input_sha256":src,"execution_inp_sha256":execution_sha,"reporting":reporting})
     cwd=Path.cwd()
     try:
-        os.chdir(inp.parent);solver.swmm_run(str(inp),str(rpt),str(binary))
+        os.chdir(inp.parent);solver.swmm_run(str(execution),str(rpt),str(binary))
     finally:os.chdir(cwd)
-    require(file_sha(inp)==src,"Native input mutated")
+    require(file_sha(inp)==src and file_sha(execution)==execution_sha,"Native input mutated")
     text=rpt.read_text(errors="replace");diag=report_diagnostics(text);ledger=runoff_ledger(text)
     with Output(str(binary)) as result:
         times=result.times
@@ -253,7 +284,14 @@ def native_child(inp,out):
         expected_start=datetime.strptime(options["REPORT_START_DATE"]+" "+options["REPORT_START_TIME"],"%m/%d/%Y %H:%M:%S")
         expected_end=datetime.strptime(options["END_DATE"]+" "+options["END_TIME"],"%m/%d/%Y %H:%M:%S")
         mapping,grid=raw_binary_report_grid(binary,times,expected_start,expected_end,result.report)
-        ids={k:next(x for x in (result.links if v["quantity"]=="flow" else result.nodes) if x.upper()==v["native_id"]) for k,v in PORTS.items()}
+        # Record dates and available reports even if port lookup later fails.
+        nodes={x.upper():x for x in result.nodes};links={x.upper():x for x in result.links}
+        report_inventory={"nodes":sorted(nodes),"links":sorted(links)}
+        write(out/"receipt.json",{"status":"report_grid_verified","input_sha256":src,"execution_inp_sha256":execution_sha,
+            "reporting":reporting,"report_grid":grid,"report_inventory":report_inventory,"report_sha256":file_sha(rpt),"binary_sha256":file_sha(binary)})
+        require(all(v["native_id"] in (links if v["quantity"]=="flow" else nodes) for v in PORTS.values()) and "W_R05" in links,
+                "Requested output port missing: "+str(report_inventory))
+        ids={k:(links if v["quantity"]=="flow" else nodes)[v["native_id"]] for k,v in PORTS.items()}
         streams={}
         for k,v in PORTS.items():
             data=result.link_series(ids[k],LinkAttribute.FLOW_RATE) if v["quantity"]=="flow" else result.node_series(ids[k],NodeAttribute.INVERT_DEPTH)
@@ -271,7 +309,7 @@ def native_child(inp,out):
     ok=re is not None and fe is not None and abs(re)<=5 and abs(fe)<=5 and not ledger["nonfinite_terms"] and not diag["error_lines"]
     p=out/"streams.json";write(p,streams)
     state={"status":"passed_engineering_native" if ok else "failed_engineering_native_gate","input_sha256":src,
-           "report_sha256":file_sha(rpt),"binary_sha256":file_sha(binary),"streams_sha256":file_sha(p),
+           "report_sha256":file_sha(rpt),"binary_sha256":file_sha(binary),"streams_sha256":file_sha(p),"execution_inp_sha256":execution_sha,"reporting":reporting,"report_inventory":report_inventory,
            "reported_period_count":len(times),"first_report_local":mapping[times[0]].isoformat(),"last_report_local":mapping[times[-1]].isoformat(),"report_grid":grid,
            "native_project_size":counts,"runoff_continuity_error_pct":re,"routing_continuity_error_pct":fe,
            "native_warning_count":len(diag["warning_lines"]),"native_error_count":len(diag["error_lines"]),"runoff_ledger":ledger}
@@ -328,7 +366,10 @@ def run(archive,out):
                     except ValueError as exc:row["comparisons"][k]={"status":"unavailable","reason":str(exc)}
                 row["weir_peak_m3s"]=max(v for t,v in streams["weir"].items() if a<=t<b)
                 row["status"]="source_replay_completed" if native["status"]=="passed_engineering_native" else "native_gate_failed"
-            except Exception as exc:row.update(status="failed",reason=type(exc).__name__+": "+str(exc)[:500])
+            except Exception as exc:
+                row.update(status="failed",reason=type(exc).__name__+": "+str(exc)[:500])
+                partial=out/e["event_id"]/"native/receipt.json"
+                if partial.is_file():row["native_partial_receipt"]=json.loads(partial.read_text())
             state["events"].append(row);write(out/"receipt.json",state)
         require(file_sha(orig)==MODEL_SHA and file_sha(archive)==ARCHIVE_SHA,"Original source changed")
     state["status"]="source_replay_diagnostics_completed" if len(state["events"])==len(selected) and all(x["status"]!="failed" for x in state["events"]) else "source_replay_incomplete"
