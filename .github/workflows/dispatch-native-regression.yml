@@ -1,0 +1,47 @@
+name: Public dispatcher native regression
+on:
+  pull_request:
+    paths:
+      - 'waterlab/dispatch.py'
+      - 'waterlab/physical_ports.py'
+      - 'tests/run_dispatch_native_smoke.py'
+      - '.github/workflows/dispatch-native-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [drainage.fixed, coupling.reservoir_irrigation]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install hydraulic models
+        if: matrix.tool == 'drainage.fixed'
+        run: python -m pip install -r requirements/hydraulics.txt
+      - name: Install native irrigation models
+        if: matrix.tool == 'coupling.reservoir_irrigation'
+        run: |
+          bash scripts/install_morl.sh /tmp/morl
+          bash scripts/install_dssat.sh
+      - name: Run the public dispatcher with a sanitized synthetic fixture
+        env:
+          TOOL: ${{ matrix.tool }}
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          python tests/run_dispatch_native_smoke.py --tool "$TOOL" --out "$RUNNER_TEMP/dispatch-regression"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dispatch-regression-${{ matrix.tool }}
+          path: ${{ runner.temp }}/dispatch-regression
+          if-no-files-found: warn
+          retention-days: 7
