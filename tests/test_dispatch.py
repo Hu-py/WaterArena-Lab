@@ -8,6 +8,11 @@ from waterlab.dispatch import TOOL_SPECS, validate_event
 class PublicDispatchContractTests(unittest.TestCase):
     def event_for(self, tool_id):
         spec = TOOL_SPECS[tool_id]
+        parameters = copy.deepcopy(spec["parameters"])
+        if tool_id == "drainage.generated_rtc":
+            parameters = {"generator_id": "GEN-SWMM-DRAINAGE-GRAPH", "generator_version": "0.1.0",
+                          "seed": 4201, "branch_count": 3, "topology_mode": "balanced_merge",
+                          "include_storage": True}
         request = {
             "scenario_ref": {"scenario_id": "PUBLIC-SYNTH-CONTRACT-TEST", "version": "0.1.0"},
             "scope": "synthetic_engineering_fixture",
@@ -17,13 +22,17 @@ class PublicDispatchContractTests(unittest.TestCase):
             "minimum_component_counts": copy.deepcopy(spec["minimum_supported_counts"]),
             "exchanges": copy.deepcopy(spec["exchanges"]),
         }
+        if tool_id == "drainage.generated_rtc":
+            request["generation_spec"] = copy.deepcopy(parameters)
+            request["minimum_component_counts"] = {"rain_gage": 1, "subcatchment": 3,
+                "junction": 5, "outfall": 1, "orifice": 1, "storage": 1}
         payload = {
             "schema_version": "1.0.0",
             "request_id": "0123456789abcdef0123456789abcdef",
             "request": request,
             "request_sha256": digest(request),
             "tool_id": tool_id,
-            "parameters": copy.deepcopy(spec["parameters"]),
+            "parameters": parameters,
         }
         return {"inputs": {
             "request_id": payload["request_id"],
@@ -42,6 +51,26 @@ class PublicDispatchContractTests(unittest.TestCase):
             with self.subTest(tool_id=tool_id):
                 validated = validate_event(self.event_for(tool_id))
                 self.assertEqual(validated["payload"]["tool_id"], tool_id)
+
+    def test_generated_drainage_rejects_out_of_range_topology_parameters(self):
+        event = self.event_for("drainage.generated_rtc")
+        payload = self.payload(event)
+        payload["parameters"]["branch_count"] = 99
+        payload["request"]["generation_spec"]["branch_count"] = 99
+        payload["request_sha256"] = digest(payload["request"])
+        self.save_payload(event, payload)
+        with self.assertRaisesRegex(ValueError, "branch_count"):
+            validate_event(event)
+
+    def test_generated_drainage_requires_storage_when_scenario_requests_it(self):
+        event = self.event_for("drainage.generated_rtc")
+        payload = self.payload(event)
+        payload["parameters"]["include_storage"] = False
+        payload["request"]["generation_spec"]["include_storage"] = False
+        payload["request_sha256"] = digest(payload["request"])
+        self.save_payload(event, payload)
+        with self.assertRaisesRegex(ValueError, "requires storage"):
+            validate_event(event)
 
     def test_private_scenario_identifier_is_rejected(self):
         event = self.event_for("ef5.comb")

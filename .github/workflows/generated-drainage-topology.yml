@@ -1,0 +1,70 @@
+name: Generated SWMM topology structural and native validation
+on:
+  pull_request:
+    paths:
+      - 'waterlab/generated_drainage.py'
+      - 'waterlab/dispatch.py'
+      - 'tests/test_generated_drainage.py'
+      - 'tests/run_generated_drainage_native.py'
+      - '.github/workflows/generated-drainage-topology.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'waterlab/generated_drainage.py'
+      - 'waterlab/dispatch.py'
+      - 'tests/test_generated_drainage.py'
+      - 'tests/run_generated_drainage_native.py'
+      - '.github/workflows/generated-drainage-topology.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structural-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q waterlab/generated_drainage.py waterlab/dispatch.py tests
+      - run: python -m unittest discover -s tests -p 'test_generated_drainage.py' -v
+      - run: python -m unittest discover -s tests -p 'test_dispatch.py' -v
+  native-topology-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: [fan_in, serial_trunk, balanced_merge]
+        storage: [yes, no]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned SWMM native runtime
+        run: python -m pip install -r requirements/hydraulics.txt
+      - name: Run generated topology in native SWMM with a live orifice action
+        env:
+          TOPOLOGY: ${{ matrix.topology }}
+          STORAGE: ${{ matrix.storage }}
+        run: |
+          python tests/run_generated_drainage_native.py \
+            --topology "$TOPOLOGY" \
+            --branches 4 \
+            --storage "$STORAGE" \
+            --seed 4201 \
+            --out "$RUNNER_TEMP/generated-drainage-native"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generated-drainage-${{ matrix.topology }}-storage-${{ matrix.storage }}
+          path: ${{ runner.temp }}/generated-drainage-native
+          if-no-files-found: warn
+          retention-days: 7

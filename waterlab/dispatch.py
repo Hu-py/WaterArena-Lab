@@ -54,6 +54,21 @@ IRRIGATION_EDGE = _edge(RES, AGR, "2020-04-15T00:00:00Z", 84)
 # This catalog is deliberately duplicated at the public trust boundary.
 # It is an allowlist, not a general Python plugin/import interface.
 TOOL_SPECS = {
+    "drainage.generated_rtc": {
+        "world_types": [DRAIN],
+        "physical": {**_physical([DRAIN],
+            "rain_gage subcatchment junction conduit outfall orifice storage",
+            "rainfall_runoff infiltration hydraulic_routing",
+            "junction_depth orifice_flow"),
+            "required_capabilities": ["run_forward_model", "read_state", "control_component"]},
+        "duration_seconds": 7200,
+        "parameters": None,
+        "minimum_supported_counts": {"rain_gage": 1, "subcatchment": 1,
+            "junction": 2, "outfall": 1, "orifice": 1},
+        "exchanges": [],
+        "mode": "generated_drainage",
+        "scope": "bounded deterministic multi-topology SWMM RTC fixture; synthetic and uncalibrated",
+    },
     "drainage.fixed": {
         "world_types": [DRAIN],
         "physical": _physical([DRAIN],
@@ -237,10 +252,10 @@ TOOL_SPECS = {
 
 def validate_request(request: dict, tool_id: str, parameters: dict) -> dict:
     require(isinstance(request, dict), "Build request must be an object")
-    require(set(request) == {
-        "scenario_ref", "scope", "execution_visibility", "physical_requirements",
-        "duration_seconds", "minimum_component_counts", "exchanges"
-    }, "Unknown or missing build request fields")
+    base_keys = {"scenario_ref", "scope", "execution_visibility", "physical_requirements",
+                 "duration_seconds", "minimum_component_counts", "exchanges"}
+    expected_keys = base_keys | ({"generation_spec"} if tool_id == "drainage.generated_rtc" else set())
+    require(set(request) == expected_keys, "Unknown or missing build request fields")
     require(request["scope"] == "synthetic_engineering_fixture",
             "Only synthetic engineering fixtures are accepted by the public runner")
     require(request["execution_visibility"] == "public",
@@ -257,10 +272,18 @@ def validate_request(request: dict, tool_id: str, parameters: dict) -> dict:
 
     require(tool_id in TOOL_SPECS, "Unknown or unregistered public construction tool")
     spec = TOOL_SPECS[tool_id]
-    require(parameters == spec["parameters"], "Parameters differ from the public allowlisted fixture")
-    require(type(request["duration_seconds"]) is int and
-            request["duration_seconds"] == spec["duration_seconds"],
-            "Duration differs from the public allowlisted fixture")
+    if tool_id == "drainage.generated_rtc":
+        from .generated_drainage import generate, validate_parameters
+        params = validate_parameters(parameters)
+        require(params == request["generation_spec"], "Generation parameters differ from request")
+        generated = generate(params)["manifest"]
+        require(type(request["duration_seconds"]) is int and request["duration_seconds"] == 7200,
+                "Generated drainage horizon must be exactly two hours")
+    else:
+        require(parameters == spec["parameters"], "Parameters differ from the public allowlisted fixture")
+        require(type(request["duration_seconds"]) is int and
+                request["duration_seconds"] == spec["duration_seconds"],
+                "Duration differs from the public allowlisted fixture")
 
     physical = request["physical_requirements"]
     require(isinstance(physical, dict) and set(physical) ==
@@ -271,6 +294,9 @@ def validate_request(request: dict, tool_id: str, parameters: dict) -> dict:
                 and len(values) == len(set(values)), "Invalid physical requirement list: " + key)
     require(set(physical["compatible_world_type_ids"]) == set(spec["world_types"]),
             "World Type mismatch")
+    if tool_id == "drainage.generated_rtc":
+        if "storage" in physical["component_types"]:
+            require(parameters["include_storage"], "Scenario requires storage but generator disabled it")
     for key in REQ_FIELDS:
         require(set(physical[key]) <= set(spec["physical"][key]),
                 "Unsupported physical requirement: " + key)
@@ -280,8 +306,9 @@ def validate_request(request: dict, tool_id: str, parameters: dict) -> dict:
     for key, value in counts.items():
         require(key in physical["component_types"] and type(value) is int and value > 0,
                 "Invalid minimum component count: " + key)
-        require(value <= spec["minimum_supported_counts"].get(key, 0),
-                "Requested component count exceeds this fixture: " + key)
+        maximum = (generated["component_counts"].get(key, 0) if tool_id == "drainage.generated_rtc"
+                   else spec["minimum_supported_counts"].get(key, 0))
+        require(value <= maximum, "Requested component count exceeds this fixture: " + key)
     require(request["exchanges"] == spec["exchanges"],
             "Exchange contract differs from the public allowlisted fixture")
     return spec
@@ -354,7 +381,7 @@ def execute(event: dict, output: Path, morl_root: str | None = None,
     dump(output / "dispatch_payload.json", payload)
     dump(output / "tool_spec.json", {
         "tool_id": tool_id, "duration_seconds": spec["duration_seconds"],
-        "parameters": spec["parameters"], "scope": spec["scope"],
+        "parameters": params, "scope": spec["scope"],
     })
     native = output / "native"
     native_result = None
@@ -364,6 +391,10 @@ def execute(event: dict, output: Path, morl_root: str | None = None,
             from .drainage import run
             native.mkdir()
             native_result = run(native)
+            _write_native_result(native, native_result, spec, tool_id)
+        elif mode == "generated_drainage":
+            from .generated_drainage import run_native
+            native_result = run_native(params, native)
             _write_native_result(native, native_result, spec, tool_id)
         elif mode == "river":
             from .river_native import river_world
