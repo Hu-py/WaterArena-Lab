@@ -47,6 +47,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   swmmanywhere:
+    # The bounded real-data trial has its own recorded PR runs. Do not retry
+    # external public endpoints on every diagnostic-only commit.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
@@ -109,10 +112,19 @@ jobs:
           PY
       - name: Independent fixed-world native stress tests
         run: |
-          python -m waterlab.world_native_stress --inp /tmp/w8-native/legacy.inp --coordinates schematic --out /tmp/w8-native/legacy-stress
-          cp /tmp/w8-native/legacy-stress/stress_receipt.json results-native/legacy-stress.json
-          python -m waterlab.world_native_stress --inp /tmp/w8-native/bellinge.inp --coordinates projected_m --out /tmp/w8-native/bellinge-stress
-          cp /tmp/w8-native/bellinge-stress/stress_receipt.json results-native/bellinge-stress.json
+          status=0
+          python -m waterlab.world_native_stress --inp /tmp/w8-native/legacy.inp --coordinates schematic --out /tmp/w8-native/legacy-stress || status=1
+          cp /tmp/w8-native/legacy-stress/stress_receipt.json results-native/legacy-stress.json || status=1
+          python -m waterlab.world_native_stress --inp /tmp/w8-native/bellinge.inp --coordinates projected_m --out /tmp/w8-native/bellinge-stress || status=1
+          cp /tmp/w8-native/bellinge-stress/stress_receipt.json results-native/bellinge-stress.json || status=1
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for p in Path("results-native").glob("*stress.json"):
+              d=json.loads(p.read_text())
+              print(p.name,d["status"],d.get("reason"),d["native_cases"])
+          PY
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
