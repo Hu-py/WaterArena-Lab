@@ -174,7 +174,7 @@ def subprocess_stage(args,timeout,log):
             return p.returncode==0,("exit "+str(p.returncode))
         except subprocess.TimeoutExpired:return False,"bounded acquisition or generation timeout"
 
-def run(archive,out):
+def run(archive,out,osm_source="overpass"):
     archive,out=Path(archive).resolve(),Path(out).resolve();out.mkdir(parents=True,exist_ok=False)
     require(file_sha(archive)==ARCHIVE_SHA,"Wrong published reference archive")
     ref=out/"reference.inp"
@@ -184,17 +184,29 @@ def run(archive,out):
     state={"record_type":"graz_same_geographic_scope_generation","status":"acquiring","scope":scope,"scope_sha256":file_sha(sp),
            "reference_sha256":MODEL_SHA,"archive_sha256":ARCHIVE_SHA,"scientific_acceptance":False,"world_admission":"blocked",
            "comparison_scope":"geographic envelope only; modern geodata vs 2009 reference, no response equivalence",
-           "input_receipts":{},"candidate_generated":False}
+           "input_receipts":{},"candidate_generated":False,"osm_source":osm_source}
     receipt=out/"receipt.json";write(receipt,state)
     cache=out/"cache";cache.mkdir();pins={}
     # Continue independent role attempts after a failure. No fake fallback.
-    for role in ROLES:
+    require(osm_source in ("overpass","bbbike-pbf"),"Unreviewed OSM acquisition mode")
+    for role in (ROLES if osm_source=="overpass" else ROLES[:2]):
         work=out/("fetch-"+role);dest=cache/ROLE_NAMES[role];log=out/(role+".log")
         ok,reason=subprocess_stage(["acquire","--role",role,"--scope",sp,"--dest",dest,"--work",work],240,log)
         if ok and (work/"receipt.json").is_file():pins[role]=json.loads((work/"receipt.json").read_text())
         else:pins[role]={"status":"failed_or_blocked","provider":PROVIDERS[role],"reason":reason,"log_tail":log.read_text(errors="replace")[-1400:]}
         state["input_receipts"]=pins;write(receipt,state)
-    if not all(v["status"]=="acquired" for v in pins.values()):
+    if osm_source=="bbbike-pbf":
+        work=out/"fetch-osm";log=out/"osm-pbf.log"
+        ok,reason=subprocess_stage(["acquire-pbf","--scope",sp,"--cache",cache,"--work",work],480,log)
+        if ok and (work/"receipt.json").is_file():pins.update(json.loads((work/"receipt.json").read_text()))
+        else:
+            extra={}
+            if (work/"source_receipt.json").is_file():extra["source"]=json.loads((work/"source_receipt.json").read_text())
+            for role in ("street","river"):
+                pins[role]={"status":"failed_or_blocked","provider":"BBBike regional OpenStreetMap extract",
+                            "reason":reason,"log_tail":log.read_text(errors="replace")[-2200:],**extra}
+        state["input_receipts"]=pins;write(receipt,state)
+    if set(pins)!=set(ROLES) or not all(v["status"]=="acquired" for v in pins.values()):
         state["status"]="blocked_spatial_acquisition";write(receipt,state)
     else:
         try:
@@ -232,13 +244,17 @@ def run(archive,out):
     require(state["candidate_generated"],"Independent candidate not generated; see exact diagnostic receipt")
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("action",choices=("run","acquire","generate"))
+    p=argparse.ArgumentParser();p.add_argument("action",choices=("run","acquire","acquire-pbf","generate"))
     p.add_argument("--archive",type=Path);p.add_argument("--fetch",action="store_true")
     for key in ("scope","dest","work","cache","cache-receipt","out"):p.add_argument("--"+key,type=Path)
-    p.add_argument("--role",choices=ROLES);a=p.parse_args()
+    p.add_argument("--role",choices=ROLES);p.add_argument("--osm-source",choices=("overpass","bbbike-pbf"),default="overpass");a=p.parse_args()
     if a.action=="acquire":acquire(a.role,a.scope,a.dest,a.work)
+    elif a.action=="acquire-pbf":
+        from .graz_osm_extract import acquire_both
+        scope=json.loads(a.scope.read_text());check_scope(scope)
+        acquire_both(scope,a.cache.resolve(),a.work.resolve())
     elif a.action=="generate":generate(a.scope,a.cache,a.cache_receipt,a.work,a.out)
     else:
         if a.fetch:fetch(a.archive)
-        run(a.archive,a.out)
+        run(a.archive,a.out,a.osm_source)
 if __name__=="__main__":main()
