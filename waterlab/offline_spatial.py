@@ -23,7 +23,7 @@ VERSION="0.2.4"
 ROOT="https://raw.githubusercontent.com/ImperialCollegeLondon/SWMManywhere/"+UPSTREAM+"/"
 COMMON={
     "whiteboxtools_binaries_zip":("tests/wbt_zip/WhiteboxTools_linux_amd64.zip","282090eee7da09829d550a783f419f8d66e57b64"),
-    "precipitation":("src/swmmanywhere/defs/storm.dat","97ed2c07f119e4c5dabaa51e33211c79"),
+    "precipitation":("src/swmmanywhere/defs/storm.dat","97ed2c07f119e4bcd5e9e4c5dabaa51e33211c79"),
 }
 # Pin exact upstream fixture Git blobs; also record SHA256 of every fetched byte.
 SITES={
