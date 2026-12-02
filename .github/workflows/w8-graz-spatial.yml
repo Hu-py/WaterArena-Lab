@@ -1,0 +1,49 @@
+name: W8 Graz independent spatial generation
+on:
+  pull_request:
+    paths:
+      - 'waterlab/graz_spatial_trial.py'
+      - 'tests/test_graz_spatial_trial.py'
+      - '.github/workflows/w8-graz-spatial.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: graz-spatial-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  independent-spatial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHONHASHSEED: '0'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_graz_spatial_trial.py -v
+      - name: Install pinned generator and native engine
+        run: |
+          mkdir -p "$RUNNER_TEMP/w8-package" results-spatial
+          python -m pip download --no-deps --no-binary swmmanywhere swmmanywhere==0.2.4 -d "$RUNNER_TEMP/w8-package"
+          echo "46e09472098ade172581594893732fdfe2c1bcbb7e6296963df2ff45d2dca625  $RUNNER_TEMP/w8-package/swmmanywhere-0.2.4.tar.gz" | sha256sum -c -
+          python -m pip install "$RUNNER_TEMP/w8-package/swmmanywhere-0.2.4.tar.gz" affine==2.4.0 pyswmm==2.1.0 swmm-toolkit==0.16.1
+          python -m pip freeze > results-spatial/packages.txt
+      - name: Independent geographic acquisition and candidate generation
+        run: |
+          status=0
+          python -m waterlab.graz_spatial_trial run --fetch --archive "$RUNNER_TEMP/graz.zip" --out "$RUNNER_TEMP/graz-spatial" || status=1
+          cp "$RUNNER_TEMP/graz-spatial/receipt.json" results-spatial/receipt.json || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-graz-independent-spatial-aggregate
+          path: results-spatial/*
+          if-no-files-found: warn
+          retention-days: 14
