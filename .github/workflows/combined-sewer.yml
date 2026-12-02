@@ -1,0 +1,43 @@
+name: Synthetic combined sewer mechanism validation
+on:
+  pull_request:
+    paths:
+      - 'waterlab/combined_sewer*.py'
+      - 'tests/test_combined_sewer.py'
+      - '.github/workflows/combined-sewer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_combined_sewer.py' -v
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        districts: [3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements/hydraulics.txt
+      - run: python -m waterlab.combined_sewer_native --districts "${{ matrix.districts }}" --out "$RUNNER_TEMP/combined-sewer"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-sewer-${{ matrix.districts }}
+          path: ${{ runner.temp }}/combined-sewer
+          retention-days: 14
