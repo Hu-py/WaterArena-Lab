@@ -1,0 +1,39 @@
+name: Generated SWMM dispatch end-to-end native validation
+on:
+  pull_request:
+    paths:
+      - 'waterlab/dispatch.py'
+      - 'waterlab/generated_drainage.py'
+      - 'tests/fixtures/public-generated-balanced-storage-e2e.json'
+      - 'tests/run_generated_drainage_dispatch_e2e.py'
+      - '.github/workflows/generated-drainage-dispatch-e2e.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generated-dispatch-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install native SWMM runtime
+        run: python -m pip install -r requirements/hydraulics.txt
+      - name: Run complete public dispatch validation and native execution
+        run: |
+          python tests/run_generated_drainage_dispatch_e2e.py \
+            --request tests/fixtures/public-generated-balanced-storage-e2e.json \
+            --out "$RUNNER_TEMP/generated-dispatch-e2e"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generated-dispatch-e2e
+          path: ${{ runner.temp }}/generated-dispatch-e2e
+          if-no-files-found: warn
+          retention-days: 7
