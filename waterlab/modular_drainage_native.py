@@ -57,6 +57,7 @@ def execute(source, folder, policy=None, replay=None):
     fields=graph["observation_schema"]
     from pyswmm import Links,Nodes,Simulation
     trace=[]
+    commands=[]
     ended=False
     with Simulation(str(inp),str(rpt),str(out)) as sim:
         nodes,links=Nodes(sim),Links(sim)
@@ -79,6 +80,7 @@ def execute(source, folder, policy=None, replay=None):
             else:
                 action=choose(policy,before,schema,i)
             validate_action(action,schema)
+            commands.append(dict(action))
             for k,v in action.items():
                 links[k].target_setting=v
             terminal=False
@@ -111,7 +113,7 @@ def execute(source, folder, policy=None, replay=None):
             "Incomplete native observation trajectory")
     require(ended or reached,"Native horizon did not terminate")
     if replay is not None:
-        require(len(trace)==len(replay) or len(trace)+1==len(replay),"Replay length mismatch")
+        require(commands==replay,"Replay command sequence mismatch")
     diagnostics=report_diagnostics(rpt.read_text(errors="replace"))
     require(not diagnostics["error_lines"],"Native SWMM errors")
     for k in ("runoff_continuity_error_pct","routing_continuity_error_pct"):
@@ -119,7 +121,7 @@ def execute(source, folder, policy=None, replay=None):
     require(any(v>0 for row in trace for v in row["after"].values()),"No native hydraulic response")
     result={"input_sha256":sha(inp),"native_termination":True,
             "observed_steps":len(trace),"last_observed_seconds":trace[-1]["elapsed_seconds"],
-            "trace":trace,"diagnostics":diagnostics,"scientific_acceptance":False}
+            "trace":trace,"commands":commands,"diagnostics":diagnostics,"scientific_acceptance":False}
     dump(folder/"trace.json",result)
     if policy in ("threshold","independent_probe"):
         for k,a in schema.items():
@@ -131,6 +133,7 @@ def execute(source, folder, policy=None, replay=None):
 
 def evaluate(original,replayed,graph):
     require(original["input_sha256"]==replayed["input_sha256"],"Replay INP mismatch")
+    require(original["commands"]==replayed["commands"],"Replay command mismatch")
     a,b=original["trace"],replayed["trace"]
     require(len(a)==len(b),"Replay length mismatch")
     for x,y in zip(a,b):
@@ -158,12 +161,7 @@ def main():
     p.add_argument("--replay-trace",type=Path)
     args=p.parse_args()
     if args.replay_source:
-        rows=read(args.replay_trace)["trace"]
-        # If the final boundary was not yielded, use the already known last
-        # command solely to terminate the iterator; never record a fictitious row.
-        actions=[r["requested"] for r in rows]
-        if len(actions)==239:
-            actions.append(actions[-1])
+        actions=read(args.replay_trace)["commands"]
         execute(args.replay_source,args.out,replay=actions)
         return
     require(args.case is not None,"Case required")
