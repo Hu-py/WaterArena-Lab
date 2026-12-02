@@ -1,0 +1,93 @@
+name: W8 hydrology diagnosis and independent reference intake
+on:
+  pull_request:
+    paths:
+      - 'waterlab/hydrology_diagnostics.py'
+      - 'waterlab/graz_intake.py'
+      - 'tests/test_w8_hydrology.py'
+      - '.github/workflows/w8-hydrology.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_w8_hydrology.py -v
+  london-hydrology:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m waterlab.offline_spatial fetch --site london --cache "$RUNNER_TEMP/cache"
+      - name: Install exact upstream package and SWMM solver
+        run: |
+          mkdir -p "$RUNNER_TEMP/w8-package" results-hydrology
+          python -m pip download --no-deps --no-binary swmmanywhere swmmanywhere==0.2.4 -d "$RUNNER_TEMP/w8-package"
+          echo "46e09472098ade172581594893732fdfe2c1bcbb7e6296963df2ff45d2dca625  $RUNNER_TEMP/w8-package/swmmanywhere-0.2.4.tar.gz" | sha256sum -c -
+          python -m pip install "$RUNNER_TEMP/w8-package/swmmanywhere-0.2.4.tar.gz" affine==2.4.0 pyswmm==2.1.0 swmm-toolkit==0.16.1
+          python -m pip freeze > results-hydrology/packages.txt
+      - name: Regenerate reconciled source without changing upstream hydrology
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from waterlab.offline_spatial import run
+          from waterlab.world_validity import require,file_sha
+          root=Path(os.environ["RUNNER_TEMP"])
+          state=run("london",root/"cache",root/"spatial",Path("results-hydrology/generator.json"),"reconciled")
+          require(state["status"]=="upstream_execution_completed","Generation incomplete")
+          paths=[p for p in (root/"spatial").rglob("*.inp") if file_sha(p)==state["generated_inp_sha256"]]
+          require(len(paths)==1,"Generated INP lineage ambiguous")
+          (root/"generated-path.txt").write_text(str(paths[0]))
+          PY
+      - name: Six controlled hydrology variants and four fixed-world stress events
+        run: |
+          status=0
+          python -m waterlab.hydrology_diagnostics --inp "$(cat "$RUNNER_TEMP/generated-path.txt")" --source-receipt results-hydrology/generator.json --out "$RUNNER_TEMP/diagnostic" || status=1
+          cp "$RUNNER_TEMP/diagnostic/receipt.json" results-hydrology/diagnosis.json || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-london-hydrology-aggregate
+          path: results-hydrology/*
+          if-no-files-found: warn
+          retention-days: 14
+  graz-intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Acquire independently published model and observations
+        run: |
+          mkdir -p results-graz
+          status=0
+          python -m waterlab.graz_intake --fetch --archive "$RUNNER_TEMP/graz.zip" --out "$RUNNER_TEMP/graz" || status=1
+          cp "$RUNNER_TEMP/graz/receipt.json" results-graz/receipt.json || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-graz-reference-aggregate
+          path: results-graz/*.json
+          if-no-files-found: warn
+          retention-days: 14
