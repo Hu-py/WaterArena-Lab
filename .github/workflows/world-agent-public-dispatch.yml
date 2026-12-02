@@ -29,7 +29,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      BUILD_OUT: ${{ runner.temp }}/waterarena-world-build
       MORL_ROOT: /tmp/morl
       EF5_ROOT: /tmp/EF5
     steps:
@@ -74,7 +73,7 @@ jobs:
         run: |
           python -m waterlab.dispatch execute-event \
             --event "$GITHUB_EVENT_PATH" \
-            --out "$BUILD_OUT" \
+            --out "$RUNNER_TEMP/waterarena-world-build" \
             --morl-root "$MORL_ROOT" \
             --ef5-root "$EF5_ROOT"
       - name: Publish public construction evidence
