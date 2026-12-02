@@ -15,6 +15,9 @@ import math
 from pathlib import Path
 import shutil
 import socket
+import os
+import subprocess
+import sys
 import urllib.request
 from .world_validity import file_sha, model, profile, require, write
 
@@ -186,10 +189,24 @@ def run(site,cache,work,report,geometry_mode="upstream"):
                                   "No RTC actuators are implied.",
                                   "No same-site observed/model response validation or scientific admission."])
         write(report,state)
-        # Independent original-forcing run, no changes to inherited snowpack,
-        # initial state, rainfall, boundaries or other physical settings.
-        from .reference_subworld import native_summary
-        native=native_summary(inp,work/"native-original",sample_seconds=300)
+        # The earlier same-byte in-process run intermittently produced
+        # nonfinite runoff balance, while 18 independently launched runs
+        # were finite/repeatable. Separate generator and validator processes.
+        # No INP, forcing, physics or parameter edits here.
+        from .native_repeatability import dependencies
+        rain=dependencies(inp)
+        env=dict(os.environ)
+        env.update(PYTHONHASHSEED="0",OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1")
+        dest=work/"native-original"
+        state["native_validation_process"]="fresh_subprocess"
+        write(report,state)
+        subprocess.run([sys.executable,"-m","waterlab.native_repeatability","child",
+                        "--inp",str(inp),"--out",str(dest),"--method","summary"],
+                       check=True,timeout=300,env=env)
+        native=json.loads((dest/"repeat_result.json").read_text())
+        require(native["input_sha256"]==state["generated_inp_sha256"] and
+                native["rainfall_sha256s"]==rain and dependencies(inp)==rain,
+                "Fresh native process did not use exact generated model and forcing")
         state["native"]=native;state["native_status"]=native["status"]
         write(report,state)
         return state
