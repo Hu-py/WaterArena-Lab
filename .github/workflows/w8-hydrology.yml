@@ -4,6 +4,9 @@ on:
     paths:
       - 'waterlab/hydrology_diagnostics.py'
       - 'waterlab/graz_intake.py'
+      - 'waterlab/native_repeatability.py'
+      - 'waterlab/observed_evaluation.py'
+      - 'tests/test_w8_observation.py'
       - 'tests/test_w8_hydrology.py'
       - '.github/workflows/w8-hydrology.yml'
   workflow_dispatch:
@@ -20,9 +23,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_w8_hydrology.py -v
+      - run: python -m unittest discover -s tests -p test_w8_observation.py -v
   london-hydrology:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       PYTHONHASHSEED: '0'
     steps:
@@ -59,6 +63,14 @@ jobs:
           status=0
           python -m waterlab.hydrology_diagnostics --inp "$(cat "$RUNNER_TEMP/generated-path.txt")" --source-receipt results-hydrology/generator.json --out "$RUNNER_TEMP/diagnostic" || status=1
           cp "$RUNNER_TEMP/diagnostic/receipt.json" results-hydrology/diagnosis.json || status=1
+          exit "$status"
+      - name: Fresh-process repeatability on baseline and combined candidates
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/generated-path.txt"
+          status=0
+          python -m waterlab.native_repeatability experiment --inp "$(cat "$RUNNER_TEMP/generated-path.txt")" --source-receipt results-hydrology/generator.json --out "$RUNNER_TEMP/repeat" || status=1
+          cp "$RUNNER_TEMP/repeat/receipt.json" results-hydrology/repeatability.json || status=1
           exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()

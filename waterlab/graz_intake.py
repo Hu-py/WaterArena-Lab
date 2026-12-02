@@ -72,9 +72,19 @@ def intake(archive,out):
         write(out/"receipt.json",state)
         # Independently retain source metadata even if native text parser
         # does not yet support a section. Never rewrite original INP.
-        metadata=z.read(meta[0]);parsed=json.loads(metadata.decode("utf-8-sig"))
-        state["metadata_sha256"]=hashlib.sha256(metadata).hexdigest()
-        state["metadata_root_keys"]=list(parsed) if isinstance(parsed,dict) else []
+        metadata=z.read(meta[0]);state["metadata_sha256"]=hashlib.sha256(metadata).hexdigest()
+        raw_meta=metadata.decode("utf-8-sig")
+        try:
+            parsed=json.loads(raw_meta,parse_constant=lambda v: (_ for _ in ()).throw(ValueError("Nonfinite JSON token "+v)))
+            state["metadata_status"]="parsed_strict";state["metadata_root_keys"]=list(parsed) if isinstance(parsed,dict) else []
+        except (ValueError,UnicodeError) as exc:
+            state["metadata_status"]="review_required_invalid_source_json"
+            state["metadata_root_keys"]=[]
+            state["metadata_parse_error"]=str(exc)
+            if isinstance(exc,json.JSONDecodeError):
+                state["metadata_error_context"]=raw_meta[max(0,exc.pos-45):exc.pos+45]
+        # Source metadata remains exact; do not silently fill missing units or IDs.
+        write(out/"receipt.json",state)
         state["native_dependency_counts"]={};state["native_gage_sources"]=[]
         try:
             # Data paper documents EPSG:31256.
@@ -96,10 +106,10 @@ def intake(archive,out):
             except (UnicodeError,ValueError,csv.Error) as e:row={"status":"review_required","reason":type(e).__name__}
             state["observation_files"].append({"path":i.filename,"sha256":hashlib.sha256(data).hexdigest(),**row})
         require(state["observation_files"],"No observation files identified; inspect exact archive inventory")
-        state["status"]="source_inventory_completed" if state["native_inventory_status"]=="profiled" else "source_inventory_completed_model_review_required"
+        state["status"]="source_inventory_completed" if state["native_inventory_status"]=="profiled" and state["metadata_status"]=="parsed_strict" else "source_inventory_completed_review_required"
         state["observed_response_evaluation"]="blocked_pending_exact_sensor_port_unit_time_and_event_contract"
         write(out/"receipt.json",state)
-    print(json.dumps({k:state[k] for k in ("status","model_sha256","archive_sha256","metadata_root_keys","native_inventory_status","native_dependency_counts","native_gage_sources","observation_files")},allow_nan=False))
+    print(json.dumps({k:state[k] for k in ("status","model_sha256","archive_sha256","metadata_status","metadata_root_keys","native_inventory_status","native_dependency_counts","native_gage_sources","observation_files")},allow_nan=False))
     return state
 
 def main():
