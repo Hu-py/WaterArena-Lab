@@ -181,6 +181,29 @@ def variant(original,event,tips):
     return result,{"physical_sections_sha256":digest(physical(s)),"clock_changes":options,"rainfall":rain,
                    "forcing_sha256":digest(new["TIMESERIES"]),"physical_sections_unchanged":True}
 
+def report_grid(times,expected_step_seconds):
+    """SWMM binary dates are floating-point days. Correct representation
+    rounding ONLY, bounded to 1 ms from an exact minute. No clock alignment
+    fitted to observations, no interpolation, no missing-step filling.
+    """
+    require(expected_step_seconds==60 and bool(times),"Unexpected native reporting interval")
+    mapping={};max_offset=0.
+    for t in times:
+        require(t.tzinfo is None,"Unexpected aware solver clock")
+        a=minute(t);b=a+MINUTE
+        target=min((a,b),key=lambda x:abs((t-x).total_seconds()))
+        offset=abs((t-target).total_seconds())
+        require(offset<=.001,"Native time differs from minute grid by "+str(offset)+" seconds; first="+times[0].isoformat()+", current="+t.isoformat())
+        require(target not in mapping.values(),"Duplicate native minute after numeric normalization")
+        mapping[t]=target;max_offset=max(max_offset,offset)
+    normalized=list(mapping.values())
+    require(all(b-a==MINUTE for a,b in zip(normalized,normalized[1:])),"Native report minute gap")
+    return mapping,{"max_abs_numeric_time_correction_seconds":max_offset,
+                    "tolerance_seconds":.001,"raw_first_report":times[0].isoformat(),
+                    "raw_last_report":times[-1].isoformat(),
+                    "first_normalized":normalized[0].isoformat(),"last_normalized":normalized[-1].isoformat(),
+                    "scope":"binary floating-point representation only; no clock shift or fitted lag"}
+
 def native_child(inp,out):
     from swmm.toolkit import solver
     from pyswmm import Output
@@ -195,19 +218,19 @@ def native_child(inp,out):
     text=rpt.read_text(errors="replace");diag=report_diagnostics(text);ledger=runoff_ledger(text)
     with Output(str(binary)) as result:
         times=result.times
-        require(times and all(t.second==0 and t.microsecond==0 for t in times)
-                and all((b-a)==MINUTE for a,b in zip(times,times[1:])),"Native report grid is not exact one minute")
+        mapping,grid=report_grid(times,result.report)
         ids={k:next(x for x in (result.links if v["quantity"]=="flow" else result.nodes) if x.upper()==v["native_id"]) for k,v in PORTS.items()}
         streams={}
         for k,v in PORTS.items():
             data=result.link_series(ids[k],LinkAttribute.FLOW_RATE) if v["quantity"]=="flow" else result.node_series(ids[k],NodeAttribute.INVERT_DEPTH)
             require(set(data)==set(times),"Binary time-series grid differs")
-            vals={t.replace(tzinfo=CET).astimezone(timezone.utc).isoformat():float(val)*v["factor"] for t,val in data.items()}
+            vals={mapping[t].replace(tzinfo=CET).astimezone(timezone.utc).isoformat():float(val)*v["factor"] for t,val in data.items()}
             require(all(math.isfinite(v) for v in vals.values()),"Nonfinite binary native state")
             streams[k]=vals
         weir=next(x for x in result.links if x.upper()=="W_R05")
         weir_flow=result.link_series(weir,LinkAttribute.FLOW_RATE)
-        streams["weir"]={t.replace(tzinfo=CET).astimezone(timezone.utc).isoformat():float(v)/1000 for t,v in weir_flow.items()}
+        require(set(weir_flow)==set(times),"Weir binary time-series grid differs")
+        streams["weir"]={mapping[t].replace(tzinfo=CET).astimezone(timezone.utc).isoformat():float(v)/1000 for t,v in weir_flow.items()}
         require(all(math.isfinite(v) for v in streams["weir"].values()),"Nonfinite weir flow")
         counts=list(result.project_size)
     re=diag["runoff_continuity_error_pct"];fe=diag["routing_continuity_error_pct"]
@@ -215,7 +238,7 @@ def native_child(inp,out):
     p=out/"streams.json";write(p,streams)
     state={"status":"passed_engineering_native" if ok else "failed_engineering_native_gate","input_sha256":src,
            "report_sha256":file_sha(rpt),"binary_sha256":file_sha(binary),"streams_sha256":file_sha(p),
-           "reported_period_count":len(times),"first_report_local":times[0].isoformat(),"last_report_local":times[-1].isoformat(),
+           "reported_period_count":len(times),"first_report_local":mapping[times[0]].isoformat(),"last_report_local":mapping[times[-1]].isoformat(),"report_grid":grid,
            "native_project_size":counts,"runoff_continuity_error_pct":re,"routing_continuity_error_pct":fe,
            "native_warning_count":len(diag["warning_lines"]),"native_error_count":len(diag["error_lines"]),"runoff_ledger":ledger}
     write(out/"receipt.json",state)

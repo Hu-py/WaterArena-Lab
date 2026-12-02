@@ -1,6 +1,6 @@
 import unittest
 from datetime import timedelta
-from waterlab.graz_observed_replay import bins,overlaps,local_day,parse_time,variant,STATIONS,MINUTE
+from waterlab.graz_observed_replay import bins,overlaps,local_day,parse_time,variant,STATIONS,MINUTE,report_grid
 from waterlab.world_validity import parse_sections
 
 class GrazReplayTests(unittest.TestCase):
@@ -9,6 +9,14 @@ class GrazReplayTests(unittest.TestCase):
         tips={a+timedelta(seconds=3):1,a+timedelta(seconds=47):1,a+MINUTE:1,a+2*MINUTE:1}
         result=bins(tips,a,a+2*MINUTE)
         self.assertEqual(list(result.values()),[2,1])
+    def test_report_grid_numeric_precision_only(self):
+        a=parse_time("2009-05-12T12:44:00Z").replace(tzinfo=None)
+        raw=[a+timedelta(microseconds=4),a+MINUTE+timedelta(microseconds=4)]
+        m,r=report_grid(raw,60)
+        self.assertEqual(list(m.values()),[a,a+MINUTE])
+        self.assertAlmostEqual(r["max_abs_numeric_time_correction_seconds"],.000004)
+        with self.assertRaises(ValueError):report_grid([a+timedelta(seconds=1)],60)
+        with self.assertRaises(ValueError):report_grid([a,a+2*MINUTE],60)
     def test_documented_gap_excluded(self):
         self.assertTrue(overlaps(local_day("2009-07-01"),local_day("2009-07-02"),[("2009-06-30","2009-08-29")]))
         self.assertFalse(overlaps(local_day("2009-06-01"),local_day("2009-06-02"),[("2009-06-30","2009-08-29")]))
