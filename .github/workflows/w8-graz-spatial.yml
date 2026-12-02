@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'waterlab/graz_spatial_trial.py'
+      - 'waterlab/catchment_spatial_audit.py'
+      - 'tests/test_catchment_spatial_audit.py'
       - 'waterlab/graz_osm_extract.py'
       - 'tests/test_graz_osm_extract.py'
       - 'tests/test_graz_spatial_trial.py'
@@ -37,6 +39,7 @@ jobs:
           echo "46e09472098ade172581594893732fdfe2c1bcbb7e6296963df2ff45d2dca625  $RUNNER_TEMP/w8-package/swmmanywhere-0.2.4.tar.gz" | sha256sum -c -
           python -m pip install "$RUNNER_TEMP/w8-package/swmmanywhere-0.2.4.tar.gz" affine==2.4.0 pyswmm==2.1.0 swmm-toolkit==0.16.1 osmnx==2.1.2 osmium==4.2.0
           python -m pip freeze > results-spatial/packages.txt
+      - run: python -m unittest discover -s tests -p test_catchment_spatial_audit.py -v
       - name: Independent geographic acquisition and candidate generation
         run: |
           status=0
