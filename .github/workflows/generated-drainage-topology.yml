@@ -34,6 +34,8 @@ jobs:
   native-topology-matrix:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}
     strategy:
       fail-fast: false
       matrix:
