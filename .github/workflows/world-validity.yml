@@ -4,6 +4,7 @@ on:
     paths:
       - 'waterlab/world_validity.py'
       - 'waterlab/swmmanywhere_bridge.py'
+      - 'waterlab/world_native_stress.py'
       - 'tests/test_world_validity.py'
       - '.github/workflows/world-validity.yml'
   workflow_dispatch:
@@ -61,11 +62,61 @@ jobs:
           python -m pip install /tmp/w8-package/swmmanywhere-0.2.4.tar.gz
           python -m pip freeze > results-w8/packages.txt
       - name: Run actual upstream generation and same-site reference comparison
+        env:
+          W8_OVERPASS_ENDPOINT: https://overpass.private.coffee/api
         run: python -m waterlab.swmmanywhere_bridge --work /tmp/w8-bellinge-public --report results-w8/swmmanywhere-bellinge.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: w8-swmmanywhere-aggregate
           path: results-w8/*
+          if-no-files-found: warn
+          retention-days: 14
+  native-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements/hydraulics.txt
+      - name: Fetch public pinned reference inputs and generate legacy negative control
+        run: |
+          mkdir -p /tmp/w8-native results-native
+          curl --fail --location --retry 1 --max-time 120 'https://raw.githubusercontent.com/ImperialCollegeLondon/SWMManywhere/d4d198936acd260d29185b7cd0a8ee0c231069c7/src/swmmanywhere/defs/bellinge_small.inp' -o /tmp/w8-native/bellinge.inp
+          echo '9cd92069680a7ec128afa052bbf145ed71c48c521153f3f0c58a91f94936fac9  /tmp/w8-native/bellinge.inp' | sha256sum -c -
+          curl --fail --location --retry 1 --max-time 120 'https://raw.githubusercontent.com/gandresr/MatSWMM/24fea51e435df9b160c65e539b3d0d31dc640c3e/MatSWMM%205.1.009/Matlab%20module/SWMM%20Matlab/swmm_files/RedChicoSur_Gates.INP' -o /tmp/w8-native/redchico.inp
+          echo '9d185d254793aa93611e27db165471a7f2d58de1671a517744dcb498ba3ce974  /tmp/w8-native/redchico.inp' | sha256sum -c -
+          python - <<'PY'
+          from pathlib import Path
+          from waterlab.heterogeneous_drainage_native import CASES
+          from waterlab.heterogeneous_drainage import build_graph,compile_inp,synthetic_event
+          from waterlab.world_validity import model,profile,compare,upstream_plan,write
+          g=build_graph(CASES["heterogeneous"])
+          p=Path("/tmp/w8-native/legacy.inp")
+          p.write_text(compile_inp(g,synthetic_event(g))["inp_text"])
+          b=model("/tmp/w8-native/bellinge.inp");r=model("/tmp/w8-native/redchico.inp")
+          write("results-native/redchico-structural-comparison.json",compare(model(p),r,"schematic","unknown"))
+          plans=[]
+          for src in (b,r):
+              for k,v in src["nodes"].items():
+                  if v["kind"]=="outfalls":
+                      row=upstream_plan(src,k);row.pop("native_outfall",None);plans.append(row)
+          write("results-native/reference-subgraph-plans.json",{"plans":plans,"native_materialization":"not_implemented"})
+          PY
+      - name: Independent fixed-world native stress tests
+        run: |
+          python -m waterlab.world_native_stress --inp /tmp/w8-native/legacy.inp --coordinates schematic --out /tmp/w8-native/legacy-stress
+          cp /tmp/w8-native/legacy-stress/stress_receipt.json results-native/legacy-stress.json
+          python -m waterlab.world_native_stress --inp /tmp/w8-native/bellinge.inp --coordinates projected_m --out /tmp/w8-native/bellinge-stress
+          cp /tmp/w8-native/bellinge-stress/stress_receipt.json results-native/bellinge-stress.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-native-reference-aggregate
+          path: results-native/*.json
           if-no-files-found: warn
           retention-days: 14

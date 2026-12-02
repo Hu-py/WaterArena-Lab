@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import importlib.metadata as metadata
 import math
+import os
 from pathlib import Path
 import sys
 import traceback
@@ -35,6 +36,11 @@ def safe_metrics(value):
 def run(work,report):
     import importlib.metadata as md
     require(md.version("swmmanywhere")==UPSTREAM_VERSION,"Wrong SWMManywhere package revision")
+    import osmnx as ox
+    endpoint=os.environ.get("W8_OVERPASS_ENDPOINT","https://overpass-api.de/api")
+    require(endpoint in ("https://overpass-api.de/api","https://overpass.private.coffee/api"),"Only documented public endpoints allowed")
+    ox.settings.overpass_url=endpoint
+    ox.settings.requests_timeout=120
     from swmmanywhere.defs import copy_test_data
     from swmmanywhere.logging import set_verbose
     from swmmanywhere.swmmanywhere import swmmanywhere
@@ -48,7 +54,7 @@ def run(work,report):
     state={"upstream_package":UPSTREAM_VERSION,"upstream_publishing_commit":UPSTREAM_COMMIT,
            "source_doi":"10.1016/j.envsoft.2025.106358",
            "reference_doi":"10.5194/essd-13-4779-2021","reference_scope":"Bellinge Small; same-site development comparison",
-           "bbox_wgs84":BBOX,"projected_crs":CRS,"duration_seconds":3600,
+           "bbox_wgs84":BBOX,"projected_crs":CRS,"duration_seconds":3600,"overpass_endpoint":endpoint,
            "reference_profile":ref_profile,
            "reference_inputs_sha256":{x:file_sha(real/x) for x in ("bellinge_small.inp","bellinge_small_graph.json","bellinge_small_subcatchments.geojson")},
            "package_versions":{k:md.version(k) for k in ("swmmanywhere","pyswmm","swmm-toolkit","numpy","networkx")},
@@ -72,7 +78,9 @@ def run(work,report):
         # Return only counts, not reference native IDs.
         for row in plans: row.pop("native_outfall",None)
         metrics=safe_metrics(outputs[1]) if len(outputs)>1 else None
-        state.update(status="upstream_execution_completed",
+        downloads=work/"bellinge_small"/"bbox_1"/"download"
+        state.update(download_file_hashes={str(p.relative_to(downloads)):file_sha(p) for p in sorted(downloads.rglob("*")) if p.is_file()},
+                     status="upstream_execution_completed",
                      generated_inp_sha256=file_sha(generated),
                      comparison=result,reference_subgraph_selection_plans=plans,
                      upstream_metrics=metrics,
@@ -85,7 +93,8 @@ def run(work,report):
         write(report,state)
         return state
     except Exception as e:
-        state.update(status="failed",failure_type=type(e).__name__)
+        downloads=work/"bellinge_small"/"bbox_1"/"download"
+        state.update(status="failed",failure_type=type(e).__name__,download_file_hashes={str(p.relative_to(downloads)):file_sha(p) for p in sorted(downloads.rglob("*")) if p.is_file()})
         write(report,state)
         raise
 

@@ -13,3 +13,9 @@ This is a public development experiment only. No private Scenario, paper, creden
 Sources: https://doi.org/10.1016/j.envsoft.2025.106358 ; https://doi.org/10.5194/essd-13-4779-2021 ; https://imperialcollegelondon.github.io/SWMManywhere/notebooks/validation_demo/ ; https://pypi.org/project/swmmanywhere/0.2.4/. Bellinge real model is not calibrated ground truth. Bellinge Small and Full are from the same system.
 
 The legacy generated network is evaluated with schematic coordinates and, separately, a hypothetical metre-coordinate interpretation. Only the latter can reject pipes shorter than their endpoint chord. Do not misrepresent schematic geometry as surveyed geometry.
+
+## Attempt 1 and bounded retry
+
+Public run 46888541769: structure job passed (8 tests and pinned Bellinge profile). SWMManywhere 0.2.4 installed from SHA-verified sdist; elevation and building download completed; default Overpass street download failed with HTTP 502 (service capacity/timeout), before new INP generation. Failure artifact 15606793088. One retry switches to the public Private.coffee endpoint (https://overpass.private.coffee/api/; documented usage policy) and records endpoint and downloaded-file hashes. No unbounded retries or replacement by synthetic fixture.
+
+The independent native-reference job uses publicly available pinned reference files with no redistribution, and explicitly limited dry/low/medium/high rainfall stress on SI models with simple fixed boundaries and no other active forcing/control dependencies. It rejects unsupported dependencies, preserves the fixed graph and original model, and exports aggregate receipt only. The MatSWMM source is a separate repository structural candidate; geographic provenance remains unresolved, not a scientific held-out case. A native stress pass does not make the schematic world valid.
