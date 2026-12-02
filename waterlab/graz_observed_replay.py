@@ -16,6 +16,7 @@ import math
 import os
 from pathlib import Path
 import subprocess
+import struct
 import sys
 import zipfile
 from .graz_binding_audit import ARCHIVE_SHA,MODEL_SHA,STATIONS,PAPER,csv_rows,parse_time
@@ -181,28 +182,58 @@ def variant(original,event,tips):
     return result,{"physical_sections_sha256":digest(physical(s)),"clock_changes":options,"rainfall":rain,
                    "forcing_sha256":digest(new["TIMESERIES"]),"physical_sections_unchanged":True}
 
-def report_grid(times,expected_step_seconds):
-    """SWMM binary dates are floating-point days. Correct representation
-    rounding ONLY, bounded to 1 ms from an exact minute. No clock alignment
-    fitted to observations, no interpolation, no missing-step filling.
+def raw_binary_report_grid(binary,wrapper_times,expected_start,expected_end,step_seconds):
+    """Verify the actual SWMM binary REAL8 dates, not the wrapper's labels.
+
+    EPA SWMM 5.2.4 output.c: each period begins with REAL8 reportDate.
+    Footer: IDStartPos, InputStartPos, OutputStartPos, Nperiods, ErrorCode,
+    MAGICNUMBER (six little-endian INT4 fields in this Linux pilot).
+    datetime.c DateDelta=693594. PySWMM 2.1.0 Output.open adds a Julian
+    epoch and truncates microseconds, which can label a minute 1 s early.
+    The raw binary dates, declared report grid and period indices must
+    independently agree within 1 ms. Never round real observed clock lag.
     """
-    require(expected_step_seconds==60 and bool(times),"Unexpected native reporting interval")
-    mapping={};max_offset=0.
-    for t in times:
-        require(t.tzinfo is None,"Unexpected aware solver clock")
-        a=minute(t);b=a+MINUTE
-        target=min((a,b),key=lambda x:abs((t-x).total_seconds()))
-        offset=abs((t-target).total_seconds())
-        require(offset<=.001,"Native time differs from minute grid by "+str(offset)+" seconds; first="+times[0].isoformat()+", current="+t.isoformat())
-        require(target not in mapping.values(),"Duplicate native minute after numeric normalization")
-        mapping[t]=target;max_offset=max(max_offset,offset)
-    normalized=list(mapping.values())
-    require(all(b-a==MINUTE for a,b in zip(normalized,normalized[1:])),"Native report minute gap")
-    return mapping,{"max_abs_numeric_time_correction_seconds":max_offset,
-                    "tolerance_seconds":.001,"raw_first_report":times[0].isoformat(),
-                    "raw_last_report":times[-1].isoformat(),
-                    "first_normalized":normalized[0].isoformat(),"last_normalized":normalized[-1].isoformat(),
-                    "scope":"binary floating-point representation only; no clock shift or fitted lag"}
+    require(step_seconds==60 and wrapper_times and expected_start.tzinfo is None and expected_end.tzinfo is None,"Unexpected report contract")
+    path=Path(binary);size=path.stat().st_size;magic=516114522
+    require(size>52,"Truncated native binary")
+    n_expected=int((expected_end-expected_start).total_seconds()/step_seconds)
+    require(n_expected>=1 and expected_start+timedelta(seconds=n_expected*step_seconds)==expected_end,
+            "Configured native horizon not exactly divisible by report step")
+    epoch=datetime.fromordinal(693594)
+    mapping={};maximum=0.;raw_first=raw_last=None;max_wrapper_delta=0.
+    with path.open("rb") as f:
+        header=struct.unpack("<7i",f.read(28))
+        f.seek(-24,2);ids,input_pos,output_pos,periods,error,tail_magic=struct.unpack("<6i",f.read(24))
+        require(header[0]==tail_magic==magic and 28<=ids<=input_pos<=output_pos<size-24 and error==0,
+                "Unsupported/corrupt SWMM binary header/footer or native error")
+        require(periods==len(wrapper_times)==n_expected,"Binary period count does not cover configured report horizon")
+        byte_count=size-24-output_pos
+        require(byte_count%periods==0,"Native result records have inconsistent stride")
+        stride=byte_count//periods
+        require(stride>=8 and stride%4==0,"Unreviewed native result record layout")
+        for i,label in enumerate(wrapper_times):
+            f.seek(output_pos+i*stride);days=struct.unpack("<d",f.read(8))[0]
+            require(math.isfinite(days) and 35000<days<50000,"Invalid native date serial")
+            raw=epoch+timedelta(days=days)
+            expected=expected_start+timedelta(seconds=(i+1)*step_seconds)
+            err=abs((raw-expected).total_seconds())
+            require(err<=.001,"Raw native period date differs from configured grid: "+raw.isoformat()+" vs "+expected.isoformat())
+            maximum=max(maximum,err)
+            if raw_first is None:raw_first=raw.isoformat()
+            raw_last=raw.isoformat()
+            # Wrapper keys identify output array positions only. Do not use
+            # them as observation timestamps; raw native records determine dates.
+            require(label not in mapping and label.tzinfo is None,"Duplicate/aware wrapper label")
+            wrapper_delta=abs((label-expected).total_seconds())
+            require(wrapper_delta<=1.001,"Wrapper label disagrees with native record index beyond known numeric truncation")
+            max_wrapper_delta=max(max_wrapper_delta,wrapper_delta);mapping[label]=expected
+    return mapping,{"max_abs_raw_binary_date_residual_seconds":maximum,"raw_date_tolerance_seconds":.001,
+                    "max_abs_wrapper_label_error_seconds":max_wrapper_delta,
+                    "raw_binary_first_report":raw_first,"raw_binary_last_report":raw_last,
+                    "wrapper_first_report":wrapper_times[0].isoformat(),"wrapper_last_report":wrapper_times[-1].isoformat(),
+                    "first_normalized":next(iter(mapping.values())).isoformat(),"last_normalized":list(mapping.values())[-1].isoformat(),
+                    "period_count":periods,"record_stride_bytes":stride,"binary_swmm_version_code":header[1],
+                    "scope":"binary REAL8 dates independently verified against configured report grid; no lag fit or observation time shift"}
 
 def native_child(inp,out):
     from swmm.toolkit import solver
@@ -218,7 +249,10 @@ def native_child(inp,out):
     text=rpt.read_text(errors="replace");diag=report_diagnostics(text);ledger=runoff_ledger(text)
     with Output(str(binary)) as result:
         times=result.times
-        mapping,grid=report_grid(times,result.report)
+        options={r[0].upper():r[1] for r in parse_sections(inp.read_text(encoding="utf-8-sig"))["OPTIONS"]}
+        expected_start=datetime.strptime(options["REPORT_START_DATE"]+" "+options["REPORT_START_TIME"],"%m/%d/%Y %H:%M:%S")
+        expected_end=datetime.strptime(options["END_DATE"]+" "+options["END_TIME"],"%m/%d/%Y %H:%M:%S")
+        mapping,grid=raw_binary_report_grid(binary,times,expected_start,expected_end,result.report)
         ids={k:next(x for x in (result.links if v["quantity"]=="flow" else result.nodes) if x.upper()==v["native_id"]) for k,v in PORTS.items()}
         streams={}
         for k,v in PORTS.items():

@@ -1,6 +1,9 @@
 import unittest
+import struct
+import tempfile
+from pathlib import Path
 from datetime import timedelta
-from waterlab.graz_observed_replay import bins,overlaps,local_day,parse_time,variant,STATIONS,MINUTE,report_grid
+from waterlab.graz_observed_replay import bins,overlaps,local_day,parse_time,variant,STATIONS,MINUTE,raw_binary_report_grid
 from waterlab.world_validity import parse_sections
 
 class GrazReplayTests(unittest.TestCase):
@@ -9,14 +12,25 @@ class GrazReplayTests(unittest.TestCase):
         tips={a+timedelta(seconds=3):1,a+timedelta(seconds=47):1,a+MINUTE:1,a+2*MINUTE:1}
         result=bins(tips,a,a+2*MINUTE)
         self.assertEqual(list(result.values()),[2,1])
-    def test_report_grid_numeric_precision_only(self):
+    def test_raw_binary_dates_not_wrapper_clock_labels(self):
         a=parse_time("2009-05-12T12:44:00Z").replace(tzinfo=None)
-        raw=[a+timedelta(microseconds=4),a+MINUTE+timedelta(microseconds=4)]
-        m,r=report_grid(raw,60)
-        self.assertEqual(list(m.values()),[a,a+MINUTE])
-        self.assertAlmostEqual(r["max_abs_numeric_time_correction_seconds"],.000004)
-        with self.assertRaises(ValueError):report_grid([a+timedelta(seconds=1)],60)
-        with self.assertRaises(ValueError):report_grid([a,a+2*MINUTE],60)
+        from datetime import datetime
+        epoch=datetime.fromordinal(693594)
+        magic=516114522
+        raw=[a+MINUTE,a+2*MINUTE]
+        labels=[t-timedelta(seconds=1) for t in raw]
+        def create(path,dates):
+            head=struct.pack("<7i",magic,52004,4,1,1,1,0)
+            values=b"".join(struct.pack("<d", (t-epoch).total_seconds()/86400) for t in dates)
+            path.write_bytes(head+values+struct.pack("<6i",28,28,28,len(dates),0,magic))
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"test.out";create(p,raw)
+            m,r=raw_binary_report_grid(p,labels,a,a+2*MINUTE,60)
+            self.assertEqual(list(m.values()),raw);self.assertEqual(r["max_abs_wrapper_label_error_seconds"],1.)
+            create(p,[raw[0]-timedelta(seconds=1),raw[1]])
+            with self.assertRaises(ValueError):raw_binary_report_grid(p,labels,a,a+2*MINUTE,60)
+            create(p,raw)
+            with self.assertRaises(ValueError):raw_binary_report_grid(p,labels,a,a+3*MINUTE,60)
     def test_documented_gap_excluded(self):
         self.assertTrue(overlaps(local_day("2009-07-01"),local_day("2009-07-02"),[("2009-06-30","2009-08-29")]))
         self.assertFalse(overlaps(local_day("2009-06-01"),local_day("2009-06-02"),[("2009-06-30","2009-08-29")]))
