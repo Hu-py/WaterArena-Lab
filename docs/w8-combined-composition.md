@@ -1,0 +1,10 @@
+# W8.15 · Explicit combined sewer composition (development)
+
+The target physical system is not interchangeable with a rainfall-only SWMM network. This restricted compiler consumes a pinned gravity-only CMS/DYNWAVE candidate, a separate design plan, and explicit evidence roles. It does not use original Graz sewer parameters, graph or response to infer the new system.
+
+- Each existing receiving boundary has an explicit terminal-conduit binding. Insert a storage chamber with design-provided geometry, a passive weir and dedicated receiving-water terminal, and a passive throttle with a distinct treatment-transfer boundary.
+- Positive wastewater source flow and normalized hourly patterns, facility dimensions/coordinates, receiving and treatment boundary evidence are mandatory. Independent-design mode checks exact local evidence bytes; it does not certify their scientific adequacy. Synthetic fixture assumptions cannot enter the independent-design mode.
+- Preserve nonterminal native sections and storm runoff/gauge binding, reject collisions, short chords, incomplete boundary assignment, unsupported original processes, or missing dual-path connectivity. No inferred actuator, water quality, plant process or automatic admission.
+- A separate public native mechanism smoke checks dry-weather treatment flow, negligible dry CSO, wet CSO activation and finite continuity within the existing pilot engineering 5% diagnostic. It is a synthetic test, not Graz.
+
+W8.13/14 remain dependent on independently acquired same-geographic-scope candidate. A real design plan still requires independent wastewater load and pattern, catchment/service area and overflow chamber design, receiving-water stage and treatment-transfer conditions. W8.16 requires frozen matching contribution area/gauge/boundary/measurement semantics; W8.17 requires genuinely held-out observations and reviewed scientific acceptance. No registry promotion. Current scope excludes arbitrary complex networks, pollutant transport, dynamic tailwater, pumps, treatment plant internal processes, or an existing regulated base.

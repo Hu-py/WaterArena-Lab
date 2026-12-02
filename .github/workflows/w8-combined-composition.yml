@@ -1,0 +1,37 @@
+name: W8 combined sewer composition
+on:
+  pull_request:
+    paths:
+      - 'waterlab/combined_sewer_composition.py'
+      - 'tests/test_combined_sewer_composition.py'
+      - 'tests/run_combined_sewer_composition_native.py'
+      - '.github/workflows/w8-combined-composition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  composition-mechanism:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_combined_sewer_composition.py -v
+      - run: python -m pip install pyswmm==2.1.0 swmm-toolkit==0.16.1
+      - run: PYTHONPATH=. python tests/run_combined_sewer_composition_native.py --out results-composition
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-combined-composition-mechanism
+          path: |
+            results-composition/composition.json
+            results-composition/plan.json
+            results-composition/native_receipt.json
+            results-composition/response.json
+            results-composition/native.rpt
+          if-no-files-found: warn
+          retention-days: 14
