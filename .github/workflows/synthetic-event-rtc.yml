@@ -1,0 +1,28 @@
+name: Synthetic event RTC regression
+on:
+  pull_request:
+    paths:
+      - 'waterlab/event_rtc_regression.py'
+      - '.github/workflows/synthetic-event-rtc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements/hydraulics.txt
+      - run: python -m waterlab.event_rtc_regression --out "$RUNNER_TEMP/event-rtc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-event-rtc
+          path: ${{ runner.temp }}/event-rtc
+          retention-days: 7
