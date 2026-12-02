@@ -1,0 +1,44 @@
+name: Heterogeneous drainage v0.4 native validation
+on:
+  pull_request:
+    paths:
+      - 'waterlab/heterogeneous_drainage*.py'
+      - 'tests/test_heterogeneous_drainage.py'
+      - '.github/workflows/heterogeneous-drainage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structure:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_heterogeneous_drainage.py' -v
+      - run: python -m unittest discover -s tests -p 'test_modular_drainage.py' -v
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [heterogeneous, equipment, lift_cycle, larger_graph]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements/hydraulics.txt
+      - run: python -m waterlab.heterogeneous_drainage_native --case "${{ matrix.case }}" --out "$RUNNER_TEMP/heterogeneous"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: heterogeneous-${{ matrix.case }}
+          path: ${{ runner.temp }}/heterogeneous
+          retention-days: 14
