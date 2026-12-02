@@ -405,7 +405,7 @@ def execute(event: dict, output: Path, morl_root: str | None = None,
             require(native_result.get("status") == "passed",
                     "GR4J-to-reservoir native coupling did not pass")
             boundary = read(native / "boundary_audit.json")
-            require(boundary.get("intervals") == 30,
+            require(boundary.get("steps") == 30,
                     "GR4J-to-reservoir exchange interval audit incomplete")
         elif mode == "reservoir_irrigation":
             require(morl_root, "Pinned MORL4Water dependency was not installed")
