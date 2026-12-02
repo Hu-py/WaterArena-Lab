@@ -1,0 +1,71 @@
+name: W8 World validity and SWMManywhere
+on:
+  pull_request:
+    paths:
+      - 'waterlab/world_validity.py'
+      - 'waterlab/swmmanywhere_bridge.py'
+      - 'tests/test_world_validity.py'
+      - '.github/workflows/world-validity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_world_validity.py -v
+      - name: Audit known public reference model
+        run: |
+          mkdir -p /tmp/w8-reference results-w8
+          curl --fail --location --retry 2 --max-time 120 'https://raw.githubusercontent.com/ImperialCollegeLondon/SWMManywhere/d4d198936acd260d29185b7cd0a8ee0c231069c7/src/swmmanywhere/defs/bellinge_small.inp' -o /tmp/w8-reference/bellinge.inp
+          echo '9cd92069680a7ec128afa052bbf145ed71c48c521153f3f0c58a91f94936fac9  /tmp/w8-reference/bellinge.inp' | sha256sum -c -
+          python -m waterlab.world_validity --inp /tmp/w8-reference/bellinge.inp --coordinates projected_m --out results-w8/bellinge-small-profile.json
+          python - <<'PY'
+          from pathlib import Path
+          from waterlab.heterogeneous_drainage_native import CASES
+          from waterlab.heterogeneous_drainage import build_graph, compile_inp, synthetic_event
+          from waterlab.world_validity import model, profile, compare, write
+          g=build_graph(CASES["heterogeneous"])
+          p=Path("/tmp/w8-reference/legacy.inp")
+          p.write_text(compile_inp(g,synthetic_event(g))["inp_text"])
+          m=model(p)
+          write("results-w8/legacy-schematic.json",profile(m,"schematic")[0])
+          write("results-w8/legacy-metric-hypothesis.json",profile(m,"projected_m")[0])
+          write("results-w8/legacy-reference-comparison.json",compare(m,model("/tmp/w8-reference/bellinge.inp"),"schematic","projected_m"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-structural-aggregate
+          path: results-w8/*.json
+          if-no-files-found: warn
+          retention-days: 14
+  swmmanywhere:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install exact published upstream package (isolated job)
+        run: |
+          mkdir -p /tmp/w8-package results-w8
+          python -m pip download --no-deps --no-binary swmmanywhere swmmanywhere==0.2.4 -d /tmp/w8-package
+          echo '46e09472098ade172581594893732fdfe2c1bcbb7e6296963df2ff45d2dca625  /tmp/w8-package/swmmanywhere-0.2.4.tar.gz' | sha256sum -c -
+          python -m pip install /tmp/w8-package/swmmanywhere-0.2.4.tar.gz
+          python -m pip freeze > results-w8/packages.txt
+      - name: Run actual upstream generation and same-site reference comparison
+        run: python -m waterlab.swmmanywhere_bridge --work /tmp/w8-bellinge-public --report results-w8/swmmanywhere-bellinge.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w8-swmmanywhere-aggregate
+          path: results-w8/*
+          if-no-files-found: warn
+          retention-days: 14
