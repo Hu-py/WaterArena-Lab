@@ -57,8 +57,22 @@ class WorldValidityTests(unittest.TestCase):
         m=self.load(BASE.replace("P2 J2 O","P2 J2 J1").replace("B R J2","B WRONG MISSING"))
         r,_=profile(m)
         self.assertEqual(r["structural_status"],"rejected")
-        self.assertIn("NO_DIRECTED_OUTLET_PATH",{x["code"] for x in r["hard_failures"]})
+        self.assertIn("NO_UNDIRECTED_OUTLET_PATH",{x["code"] for x in r["hard_failures"]})
+        self.assertIn("NO_DIRECTED_OUTLET_PATH_REVIEW_DYNAMIC_WAVE",{x["code"] for x in r["review_flags"]})
         self.assertIn("UNRESOLVED_CATCHMENT_OUTLET",{x["code"] for x in r["hard_failures"]})
+    def test_dynamic_wave_reverse_orientation_is_not_disconnection(self):
+        m=self.load(BASE.replace("P1 J1 J2","P1 J2 J1"))
+        r,_=profile(m,"projected_m")
+        self.assertEqual(r["structural_status"],"passed")
+        self.assertEqual(r["fraction_weakly_outlet_reachable"],1)
+        self.assertLess(r["fraction_outlet_reachable"],1)
+        self.assertIn("NO_DIRECTED_OUTLET_PATH_REVIEW_DYNAMIC_WAVE",{x["code"] for x in r["review_flags"]})
+    def test_stress_forcing_does_not_strip_active_snowpack(self):
+        from waterlab.world_native_stress import forcing_variant
+        base=BASE+"\n[SNOWPACKS]\nSP PLOWABLE 1 2 3\n"
+        self.assertIn("[SNOWPACKS]",forcing_variant(base,35))
+        with self.assertRaises(ValueError):
+            forcing_variant(base.replace("A R J1 1 40 50 1 0","A R J1 1 40 50 1 0 SP"),35)
     def test_reference_comparison_not_acceptance(self):
         a=self.load(BASE);b=self.load(BASE.replace("P2 CIRCULAR 0.8","P2 CIRCULAR 0.5"),"b.inp")
         r=compare(a,b,"projected_m","projected_m")

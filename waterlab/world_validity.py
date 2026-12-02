@@ -212,7 +212,15 @@ def profile(m, coordinates="unknown", design_rain_mm_h=None):
         review.append({"code":code,"count":count})
     check(bool(n) and bool(l) and bool(c) and bool(outs),"EMPTY_SYSTEM")
     check(not invalid,"INVALID_LINK_ENDPOINT",len(invalid))
-    check(len(connected)==len(n),"NO_DIRECTED_OUTLET_PATH",len(n)-len(connected))
+    weak={k:inc[k]+out[k] for k in n}
+    weak_outlet=reach(outs,weak)
+    check(len(weak_outlet)==len(n),"NO_UNDIRECTED_OUTLET_PATH",len(n)-len(weak_outlet))
+    if len(connected)!=len(n):
+        if m["routing"]=="DYNWAVE":
+            # Input orientation is not necessarily hydraulic flow direction.
+            note("NO_DIRECTED_OUTLET_PATH_REVIEW_DYNAMIC_WAVE",len(n)-len(connected))
+        else:
+            check(False,"NO_DIRECTED_OUTLET_PATH",len(n)-len(connected))
     check(not bad_catch,"UNRESOLVED_CATCHMENT_OUTLET",len(bad_catch))
     check(all(v["gage"] in m["gages"] for v in c.values()),"UNRESOLVED_RAIN_GAGE",
           sum(v["gage"] not in m["gages"] for v in c.values()))
@@ -232,7 +240,7 @@ def profile(m, coordinates="unknown", design_rain_mm_h=None):
         note("NONPOSITIVE_INVERT_SLOPE",sum(v["slope"] is not None and v["slope"]<=0 for v in pipes))
     comps=0; unseen=set(n)
     while unseen:
-        comp=reach([next(iter(unseen))],{k:inc[k]+out[k] for k in n})
+        comp=reach([next(iter(unseen))],weak)
         unseen-=comp;comps+=1
     distances={k:0 for k in outs}; q=deque(outs)
     while q:
@@ -263,7 +271,7 @@ def profile(m, coordinates="unknown", design_rain_mm_h=None):
         require(type(design_rain_mm_h) in (int,float) and math.isfinite(design_rain_mm_h) and design_rain_mm_h>0,"Invalid screening rainfall")
         screen={"status":"not_applicable","design_rain_mm_h":design_rain_mm_h,
                 "assumption":"Q = rainfall intensity * connected impervious area; screening only"}
-        if (not hard and len(pipes)==len(l) and all(v["kind"] in ("junctions","outfalls") for v in n.values())
+        if (not hard and len(distances)==len(n) and len(pipes)==len(l) and all(v["kind"] in ("junctions","outfalls") for v in n.values())
                 and all(len(out[x])==(0 if x in outs else 1) for x in n)):
             loads={k:0.0 for k in n}
             for k,v in c.items():
@@ -310,6 +318,7 @@ def profile(m, coordinates="unknown", design_rain_mm_h=None):
         "link_types":dict(Counter(v["kind"] for v in l.values())),
         "weak_components":comps,"undirected_multigraph_cycle_rank":len(l)-len(invalid)-len(n)+comps,
         "fraction_outlet_reachable":len(connected)/len(n) if n else 0,
+        "fraction_weakly_outlet_reachable":len(weak_outlet)/len(n) if n else 0,
         "fraction_merging_nodes":sum(len(x)>1 for x in inc.values())/len(n) if n else 0,
         "fraction_diverging_nodes":sum(len(x)>1 for x in out.values())/len(n) if n else 0,
         "total_conduit_length_m":sum(v["length_m"] for v in pipes),

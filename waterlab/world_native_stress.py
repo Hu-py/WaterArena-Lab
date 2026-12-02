@@ -19,7 +19,7 @@ SHAPE=[0,0,0,.1,.35,.65,1,.8,.55,.3,.12,0]+[0]*12
 EVENT_SECTIONS={"RAINGAGES","TIMESERIES"}
 BLOCKED_SECTIONS={"FILES","INFLOWS","DWF","RDII","HYDROGRAPHS","CONTROLS","POLLUTANTS",
                   "LANDUSES","BUILDUP","WASHOFF","TREATMENT","AQUIFERS","GROUNDWATER",
-                  "LID_USAGE","SNOWPACKS"}
+                  "LID_USAGE"}
 OPTION_VALUES={"START_DATE":"01/01/2020","START_TIME":"00:00:00","REPORT_START_DATE":"01/01/2020",
                "REPORT_START_TIME":"00:00:00","END_DATE":"01/01/2020","END_TIME":"02:00:00",
                "REPORT_STEP":"00:05:00"}
@@ -30,6 +30,13 @@ def forcing_variant(text,intensity):
     sections=parse_sections(text)
     active=sorted(k for k in BLOCKED_SECTIONS if sections.get(k))
     require(not active,"Unsupported non-rainfall process/control dependency: "+", ".join(active))
+    # Preserve unused definitions. A snowpack actually assigned to a
+    # subcatchment is not a rainfall-only model and remains blocked.
+    require(not any(len(x)>8 and x[8].upper() not in ("*","NONE","0","") for x in sections.get("SUBCATCHMENTS",[])),
+            "Active snowpack requires a separately reviewed temperature/forcing contract")
+    for x in sections.get("EVAPORATION",[]):
+        require(x[0].upper() not in ("FILE","TIMESERIES","TEMPERATURE"),
+                "External or time-dependent evaporation requires separate review")
     require(sections.get("RAINGAGES"),"No rain gauges")
     require(all(len(x)>=3 and x[2].upper() in ("FREE","NORMAL") for x in sections.get("OUTFALLS",[])),
             "Nonconstant boundary requires separately reviewed forcing contract")
@@ -81,14 +88,18 @@ def run_case(inp,folder,event):
     max_depth=0.; max_abs_flow=0.; last_elapsed=0.; steps=0
     with Simulation(str(variant),str(rpt),str(out)) as sim:
         nodes,links=Nodes(sim),Links(sim)
+        node_ids=[x.nodeid for x in nodes]
+        link_ids=[x.linkid for x in links]
+        require(node_ids and link_ids,"Empty native inventory")
         sim.step_advance(30)
         sim.start(); start=sim.start_time
         for _ in sim:
             elapsed=(sim.current_time-start).total_seconds()
             if elapsed<=last_elapsed:continue
-            depths=[float(x.depth) for x in nodes]
-            flows=[float(x.flow) for x in links]
-            require(depths and flows and all(math.isfinite(x) for x in depths+flows) and all(x>=-1e-9 for x in depths),"Invalid native state")
+            depths=[float(nodes[k].depth) for k in node_ids]
+            flows=[float(links[k].flow) for k in link_ids]
+            require(all(math.isfinite(x) for x in depths+flows),"Nonfinite native state")
+            require(min(depths)>=-1e-9,"Negative native depth: "+str(min(depths)))
             max_depth=max(max_depth,max(depths));max_abs_flow=max(max_abs_flow,max(map(abs,flows)))
             last_elapsed=elapsed;steps+=1
     require(7170<=last_elapsed<=HORIZON_SECONDS and steps>=239,"Native horizon incomplete")
