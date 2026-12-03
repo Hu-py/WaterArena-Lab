@@ -1,0 +1,28 @@
+name: M2 DeepSeek public synthetic smoke
+on:
+  push:
+    branches: [experiment/llm-smoke-m2-v01]
+    paths:
+      - 'experiments/llm_smoke/**'
+      - '.github/workflows/m2-deepseek-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: m2-deepseek-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.repository == 'Hu-py/WaterArena-Lab' && github.ref == 'refs/heads/experiment/llm-smoke-m2-v01'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test public response contract offline
+        run: python3 experiments/llm_smoke/smoke.py
+      - name: Opt-in bounded live provider smoke
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: python3 experiments/llm_smoke/smoke.py --live
