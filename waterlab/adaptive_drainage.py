@@ -100,7 +100,7 @@ def validate_spec(spec, budget):
     if spec["profile_pattern"] == "balanced":
         require(max(catchment_counts)-min(catchment_counts) <= 1, "Balanced profile distribution violated")
     elif spec["profile_pattern"] == "skewed":
-        require(max(catchment_counts) >= math.ceil(c/2), "Skewed profile distribution violated")
+        require(max(catchment_counts) >= math.ceil(1.5*c/n), "Skewed profile distribution violated")
     elif spec["profile_pattern"] == "heterogeneous":
         require(len(profile_signatures) >= min(3,n), "Heterogeneous district profiles not distinct enough")
     else:
