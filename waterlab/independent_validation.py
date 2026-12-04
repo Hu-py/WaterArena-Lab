@@ -82,3 +82,19 @@ def run_independent(inp_path, out_dir, *, max_steps=1_000_000,
     result_path=out/"validation.json"
     result_path.write_text(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False)+"\n")
     return result
+
+
+def main():
+    import argparse
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--inp",required=True,type=Path)
+    cli.add_argument("--out",required=True,type=Path)
+    cli.add_argument("--max-steps",type=int,default=1_000_000)
+    args=cli.parse_args()
+    result=run_independent(args.inp,args.out,max_steps=args.max_steps)
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+    return 0 if result["native_execution"]=="completed" else 1
+
+
+if __name__=="__main__":
+    raise SystemExit(main())
