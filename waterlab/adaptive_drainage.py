@@ -125,8 +125,12 @@ def sample_pairs(n, k, rng, required_chain=False):
         ranks.add((i-1)*(2*n-i)//2 + (j-i-1))
     remaining = k-len(required)
     if remaining:
-        pool = [rank for rank in range(total) if rank not in ranks]
-        ranks.update(rng.sample(pool, remaining))
+        if k > total//2:
+            pool = [rank for rank in range(total) if rank not in ranks]
+            ranks.update(rng.sample(pool, remaining))
+        else:
+            while len(ranks) < k:
+                ranks.add(rng.randrange(total))
     for rank in sorted(ranks):
         lo, hi = 0, n-1
         while lo+1 < hi:
