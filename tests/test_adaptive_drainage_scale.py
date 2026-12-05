@@ -30,7 +30,7 @@ class AdaptiveScaleTests(unittest.TestCase):
         event={"origin":"synthetic_engineering_fixture","unit":"mm/h","interval_seconds":300,
                "duration_seconds":7200,"rainfall":{"RG1":[10]*24,"RG2":[20]*24}}
         compiled=gen.compile_inp(graph,event,b)
-        self.assertEqual(compiled["manifest"]["generator"]["version"],"0.5.0")
+        self.assertEqual(compiled["manifest"]["generator"]["version"],"0.5.1")
         self.assertEqual(compiled["event"],event)
         self.assertEqual(compiled["manifest"]["construction_budget"],b)
 
@@ -39,6 +39,34 @@ class AdaptiveScaleTests(unittest.TestCase):
         b["max_catchments"]=24
         with self.assertRaises(ValueError):
             gen.build_graph(spec(),b)
+
+    def test_single_outlet_tree_and_mesh(self):
+        p=spec(n=4,catchments=2)
+        p.update(outfall_count=1,gravity_crosslinks=0,alternate_paths=0,lift_returns=0)
+        for row in p["districts"]:
+            row.update(outfall=1,pump=False,weir=False)
+        graph=gen.build_graph(p,budget())
+        traits=gen.graph_traits(graph)
+        self.assertEqual(traits["connected_components"],1)
+        self.assertEqual(traits["undirected_cycle_rank"],0)
+        from waterlab.modular_drainage import validate_graph
+        with self.assertRaises(ValueError):
+            validate_graph(graph)
+        event={"origin":"synthetic_engineering_fixture","unit":"mm/h","interval_seconds":300,
+               "duration_seconds":7200,"rainfall":{"RG1":[10]*24,"RG2":[20]*24}}
+        self.assertIn("OF1",gen.compile_inp(graph,event,budget())["inp_text"])
+        p["gravity_crosslinks"]=2
+        self.assertGreater(gen.graph_traits(gen.build_graph(p,budget()))["undirected_cycle_rank"],0)
+
+    def test_zero_or_unserved_outlets_remain_invalid(self):
+        for outlets in (0,2):
+            with self.subTest(outlets=outlets):
+                p=spec(n=4,catchments=2)
+                p.update(outfall_count=outlets,gravity_crosslinks=0,alternate_paths=0,lift_returns=0)
+                for row in p["districts"]:
+                    row["outfall"]=1
+                with self.assertRaises(ValueError):
+                    gen.build_graph(p,budget())
 
     def test_pair_sampling(self):
         import random

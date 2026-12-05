@@ -16,7 +16,7 @@ from .modular_drainage import validate_graph as validate_base, compile_inp as co
 from .heterogeneous_drainage import graph_traits
 
 GENERATOR_ID = "GEN-SWMM-ADAPTIVE-GRAPH"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 BUDGET_FIELDS = ("max_nodes", "max_links", "max_districts", "max_catchments",
                  "max_storages", "max_actuators", "max_gauges", "max_outfalls",
                  "max_catchments_per_district", "max_storage_per_district",
@@ -46,7 +46,7 @@ def validate_spec(spec, budget):
     require(isinstance(ds, list) and 2 <= len(ds) <= b["max_districts"], "District budget")
     n = len(ds)
     o, g = spec["outfall_count"], spec["gauge_count"]
-    require(type(o) is int and 2 <= o <= min(n, b["max_outfalls"]), "Outfall budget")
+    require(type(o) is int and 1 <= o <= min(n, b["max_outfalls"]), "Outfall budget")
     require(type(g) is int and 1 <= g <= min(n, b["max_gauges"]), "Gauge budget")
     for row in ds:
         require(isinstance(row, dict) and set(row) == {
@@ -177,7 +177,7 @@ def validate_graph(graph,budget):
     expected = validate_spec(graph["parameters"],budget)
     require(graph["generator_id"]==GENERATOR_ID and graph["generator_version"]==VERSION
             and graph["construction_budget"]==budget,"Generator or budget identity changed")
-    stats=validate_base(graph,max_nodes=budget["max_nodes"],max_links=budget["max_links"])
+    stats=validate_base(graph,max_nodes=budget["max_nodes"],max_links=budget["max_links"],min_outfalls=1)
     require(stats["node_count"]==expected["nodes"] and stats["link_count"]==expected["links"]
             and len(graph["catchments"])==expected["catchments"]
             and stats["component_counts"].get("storage",0)==expected["storage"]
@@ -201,7 +201,7 @@ def validate_graph(graph,budget):
 
 def compile_inp(graph,event,budget):
     stats=validate_graph(graph,budget)
-    result=compile_base(graph,event,max_nodes=budget["max_nodes"],max_links=budget["max_links"])
+    result=compile_base(graph,event,max_nodes=budget["max_nodes"],max_links=budget["max_links"],min_outfalls=1)
     result["inp_text"]=result["inp_text"].replace(
         "WaterArena modular drainage v0.2 synthetic fixture",
         "WaterArena adaptive drainage v0.5 synthetic candidate",1)

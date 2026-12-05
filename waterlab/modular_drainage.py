@@ -99,7 +99,7 @@ def build_graph(parameters):
     validate_graph(graph)
     return graph
 
-def validate_graph(graph, *, max_nodes=MAX_NODES, max_links=MAX_LINKS):
+def validate_graph(graph, *, max_nodes=MAX_NODES, max_links=MAX_LINKS, min_outfalls=2):
     nodes, links, catches, gauges = (graph[k] for k in ("nodes", "links", "catchments", "gauges"))
     require(type(max_nodes) is int and max_nodes > 0 and type(max_links) is int and max_links > 0, "Invalid graph budget")
     require(0 < len(nodes) <= max_nodes and 0 < len(links) <= max_links, "Graph size outside authorized budget")
@@ -107,7 +107,8 @@ def validate_graph(graph, *, max_nodes=MAX_NODES, max_links=MAX_LINKS):
     require(len(ids) == len(set(ids)), "Duplicate component ID")
     nmap = {n["id"]: n for n in nodes}
     outfalls = {n["id"] for n in nodes if n["type"] == "outfall"}
-    require(len(outfalls) >= 2, "Multiple outfalls required")
+    require(type(min_outfalls) is int and min_outfalls >= 1, "Invalid outlet bound")
+    require(len(outfalls) >= min_outfalls, "Required outfalls missing")
     require(all(x["type"] in ("junction", "storage", "outfall") for x in nodes), "Unsupported node type")
     incoming, outgoing = {n: [] for n in nmap}, {n: [] for n in nmap}
     for e in links:
@@ -170,8 +171,8 @@ def synthetic_event(graph, variant="single"):
     return {"origin":"synthetic_engineering_fixture", "unit":"mm/h",
             "interval_seconds":300,"duration_seconds":7200,"variant":variant,"rainfall":rainfall}
 
-def compile_inp(graph, event, *, max_nodes=MAX_NODES, max_links=MAX_LINKS):
-    stats = validate_graph(graph, max_nodes=max_nodes, max_links=max_links)
+def compile_inp(graph, event, *, max_nodes=MAX_NODES, max_links=MAX_LINKS, min_outfalls=2):
+    stats = validate_graph(graph, max_nodes=max_nodes, max_links=max_links, min_outfalls=min_outfalls)
     require(event["origin"] == "synthetic_engineering_fixture" and event["unit"] == "mm/h" and
             event["interval_seconds"] == 300 and event["duration_seconds"] == 7200, "Forcing contract mismatch")
     require(set(event["rainfall"]) == {g["id"] for g in graph["gauges"]}, "Gauge event mismatch")
