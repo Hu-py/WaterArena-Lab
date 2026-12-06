@@ -22,7 +22,7 @@ This repository is independently runnable. It contains synthetic fixtures, nativ
 
 ## Public model corpus
 
-[Model source catalog](corpus/README.md) · [Manifest](corpus/sources.json) · [Schema](corpus/source_catalog.schema.json). The initial catalog is empty; acquisition and redistribution review are separate work. Existing public dispatch remains synthetic-only.
+[Model source catalog](corpus/README.md) · [Manifest](corpus/sources.json) · [Schema](corpus/source_catalog.schema.json). The seed catalog has public source metadata and hash pins; raw model acquisition and redistribution review are separate work. Existing public dispatch remains synthetic-only.
 
 ## Run
 
