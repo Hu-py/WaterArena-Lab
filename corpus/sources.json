@@ -496,7 +496,7 @@
       "lineage_id": "LINEAGE-HAGUE",
       "family": "WFAM-01",
       "engine": "SWMM",
-      "origin_kind": "unknown",
+      "origin_kind": "reported_real_system",
       "source_url": "https://github.com/UVAdMIST/swmm_wq_rl",
       "revision": "96a836bea3ccf74e5fdfecbf38d98400a44ad8b7",
       "rights": {
@@ -528,7 +528,7 @@
       "rights": {
         "status": "metadata_only",
         "license": null,
-        "evidence_url": null
+        "evidence_url": "https://zenodo.org/records/19606749"
       },
       "files": [
         {
@@ -553,7 +553,7 @@
       "rights": {
         "status": "metadata_only",
         "license": null,
-        "evidence_url": null
+        "evidence_url": "https://zenodo.org/records/19606749"
       },
       "files": [
         {
