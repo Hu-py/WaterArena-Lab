@@ -7,7 +7,7 @@ Standalone public laboratory for reproducible water simulations and engineering 
 
 ## Scope / 定位
 
-This repository is independently runnable. It contains synthetic fixtures, native solver adapters, and physical checks. It does not need credentials, private repositories, papers, restricted datasets, or external paid services. Outputs are public engineering evidence, not calibrated real-world systems or scientific acceptance.
+This repository is independently runnable. It contains synthetic fixtures, native solver adapters, physical checks, and a public-source model metadata catalog. It does not need credentials, private repositories, papers, restricted datasets, or external paid services. Outputs are public engineering evidence, not calibrated real-world systems or scientific acceptance.
 
 | Experiment | Native source | Scope |
 |---|---|---|
@@ -19,6 +19,10 @@ This repository is independently runnable. It contains synthetic fixtures, nativ
 | Agriculture | DSSATTools | Multiple independent fields and soil profiles |
 | Watershed/reservoir exchange | airGR GR4J + MORL4Water | Aligned daily volume exchange, downstream closure |
 | Experimental full storage balance | airGR GR4J + MORL4Water | Separate CI; unverified until its own test passes |
+
+## Public model corpus
+
+[Model source catalog](corpus/README.md) · [Manifest](corpus/sources.json) · [Schema](corpus/source_catalog.schema.json). The initial catalog is empty; acquisition and redistribution review are separate work. Existing public dispatch remains synthetic-only.
 
 ## Run
 
@@ -34,13 +38,13 @@ For native model setup, see the `scripts/` directory and the [Actions workflows]
 
 ## Boundaries and rights
 
-- Synthetic engineering fixtures only. No real location, observed records, manuscript or restricted source dataset is supplied.
+- Executable bundled fixtures remain synthetic. The public model catalog may reference independently published real-system models by metadata only; no uncleared model bytes, observed records, manuscripts or restricted datasets are supplied.
 - The wastewater modules retain the native internal plant layout; the agricultural modules represent independent fields without lateral water flow. Open-channel hydraulics are not floodplain inundation. The ordinary coupling run verifies the transfer boundary and downstream balance, not the full upstream ledger.
 - The experimental full-storage balance path is deliberately evaluated separately.
 - Source models are installed from their own public repositories/packages under their respective terms; no external binaries or datasets are bundled. See [upstream dependencies](UPSTREAM.md).
 - Public visibility is not a license grant for this repository's own code. A project license remains to be selected by the owner.
 
-中文：这里是公开的原生水模型实验与验证仓库。所有例子均为独立可运行的合成测试，不包含未发表论文、场景提取算法、自主模型选择逻辑或私有数据。请以 Actions 实际运行状态判断实验是否通过。
+中文：这里是公开的原生水模型实验与验证仓库。现有可执行例子仍为独立可运行的合成测试；新增公开模型来源目录只保存可公开元数据，不包含未发表论文、场景提取算法、自主模型选择逻辑或私有数据。请以 Actions 实际运行状态判断实验是否通过。
 
 ## Private World Agent integration / 私有 World Agent 接口
 
