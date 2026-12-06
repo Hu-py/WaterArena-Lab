@@ -1,0 +1,41 @@
+{
+  "record_type": "collection_candidates",
+  "date": "2026-12-06",
+  "sources": [
+    {
+      "url": "https://github.com/SWMMEnablement/1729-SWMM5-Models",
+      "revision": "3725238554579ec6cd85e732096156e66d78918d",
+      "scope": "1729 advertised tests; aliases, variants and provenance review before sampling",
+      "paper_or_docs": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100EA7H.TXT"
+    },
+    {
+      "url": "https://github.com/HydroCouple/openswmm.engine.benchmarks",
+      "revision": "b5848724b8dd5e5c4010d30c4a80aecdd2073d3c",
+      "scope": "1396 tagged cases as README reports; overlaps EPA/OWA collection; harness under construction"
+    },
+    {
+      "url": "https://github.com/SWMMBobSWMM6/1729-SWMM5-Models-2030",
+      "revision": "eb6e08deceb1eb12aef126b6f1de35895c319028",
+      "scope": "~3800 advertised; overlap with prior archive likely, do not aggregate counts"
+    },
+    {
+      "url": "https://zenodo.org/records/15783832",
+      "scope": "Graz-West R05 combined sewer; historical development exposure, exact source archive members need reconciliation",
+      "paper_or_docs": "https://doi.org/10.3390/data11030045"
+    },
+    {
+      "url": "https://doi.org/10.4121/7408B922-3916-4CF2-9FAD-AFCBABB08BB4",
+      "scope": "Loenen and Tuindorp networks; exact INP members and rights pending",
+      "paper_or_docs": "https://research.tudelft.nl/en/datasets/data-for-paper-evaluation-of-graph-neural-networks-for-urban-drai/"
+    },
+    {
+      "url": "https://zenodo.org/records/22310435",
+      "scope": "Duran LID/SuDS; 60 simulations from one site, not 60 independent systems; exact archive members pending"
+    },
+    {
+      "url": "https://github.com/UVAdMIST/smart_stormwater_swmm_models",
+      "revision": "84857bc74c536f486676e43a20a7501a34345d29",
+      "scope": "Hague variants and Brambleton; avoid duplicate Hague lineage across repositories"
+    }
+  ]
+}
