@@ -1,0 +1,95 @@
+{
+  "record_type": "source_inventory_notes",
+  "date": "2026-12-06",
+  "scope": "metadata only; not learning admission",
+  "notes": [
+    {
+      "source_id": "SRC-ASTLINGEN",
+      "notes": "Historical model hash; four external rain files. Same network lineage as Zeta. No standalone model rights clearance."
+    },
+    {
+      "source_id": "SRC-PYSTORMS-ZETA",
+      "notes": "Previously audited model hash; common source and unresolved license indicators. Non-Zeta variants conservatively grouped until independent system genealogy established. Dependencies not exhaustively inventoried."
+    },
+    {
+      "source_id": "SRC-PYSTORMS-ALPHA",
+      "notes": "Previously audited model hash; common source and unresolved license indicators. Non-Zeta variants conservatively grouped until independent system genealogy established. Dependencies not exhaustively inventoried."
+    },
+    {
+      "source_id": "SRC-PYSTORMS-BETA",
+      "notes": "Previously audited model hash; common source and unresolved license indicators. Non-Zeta variants conservatively grouped until independent system genealogy established. Dependencies not exhaustively inventoried."
+    },
+    {
+      "source_id": "SRC-PYSTORMS-DELTA",
+      "notes": "Previously audited model hash; common source and unresolved license indicators. Non-Zeta variants conservatively grouped until independent system genealogy established. Dependencies not exhaustively inventoried."
+    },
+    {
+      "source_id": "SRC-PYSTORMS-EPSILON",
+      "notes": "Previously audited model hash; common source and unresolved license indicators. Non-Zeta variants conservatively grouped until independent system genealogy established. Dependencies not exhaustively inventoried."
+    },
+    {
+      "source_id": "SRC-PYSTORMS-GAMMA",
+      "notes": "Previously audited model hash; common source and unresolved license indicators. Non-Zeta variants conservatively grouped until independent system genealogy established. Dependencies not exhaustively inventoried."
+    },
+    {
+      "source_id": "SRC-PYSTORMS-THETA",
+      "notes": "Previously audited model hash; common source and unresolved license indicators. Non-Zeta variants conservatively grouped until independent system genealogy established. Dependencies not exhaustively inventoried."
+    },
+    {
+      "source_id": "SRC-BELLINGE-SMALL",
+      "notes": "Historical audited file pin; repository license metadata is not model-specific redistribution review."
+    },
+    {
+      "source_id": "SRC-BASIC-DRAINAGE-ALL-BITS",
+      "notes": "Historical audited file pin; repository license metadata is not model-specific redistribution review."
+    },
+    {
+      "source_id": "SRC-REDCHICOSUR-GATES",
+      "notes": "Historical audited file pin; repository license metadata is not model-specific redistribution review."
+    },
+    {
+      "source_id": "SRC-BELLINGE-FULL",
+      "notes": "Historical extracted archive member hash; full and small share Bellinge. Broader forcing rights separate; exact archive extraction path must be reproduced."
+    },
+    {
+      "source_id": "SRC-MATSWMM-3TANKS",
+      "notes": "Previously acquired model pin; direct inflow and shared storage branches; grouped conservatively with MatSWMM until genealogy review."
+    },
+    {
+      "source_id": "SRC-EPA-PUMP-STATION",
+      "notes": "Newly read source bytes at pinned upstream revision; Git blob 6890e0763e844d66f4a695ae646e0b1c734e9d57, 3379 bytes; SHA256 computed from base64 bytes. Bytes not retained in Lab; dependencies, model-specific rights and lineage still require review."
+    },
+    {
+      "source_id": "SRC-EPA-SMALL-ORIFICE",
+      "notes": "Newly read source bytes at pinned upstream revision; Git blob 609d9d25cc2fa3b9513368493463c85d2c70c91b, 3583 bytes; SHA256 computed from base64 bytes. Bytes not retained in Lab; dependencies, model-specific rights and lineage still require review."
+    },
+    {
+      "source_id": "SRC-OWA-DIVIDER",
+      "notes": "Newly read source bytes at pinned upstream revision; Git blob 8f66ffc6ae31197a96ec5568b14234f768015f90, 2668 bytes; SHA256 computed from base64 bytes. Bytes not retained in Lab; dependencies, model-specific rights and lineage still require review."
+    },
+    {
+      "source_id": "SRC-LID-PRE-POST",
+      "notes": "Newly read source bytes at pinned upstream revision; Git blob 626697c59fb173428f15d0fed7d69b856f8df76f, 7642 bytes; SHA256 computed from base64 bytes. Bytes not retained in Lab; dependencies, model-specific rights and lineage still require review."
+    },
+    {
+      "source_id": "SRC-NCIMM-BIORETENTION",
+      "notes": "Newly read source bytes at pinned upstream revision; Git blob 18aa1b82f5183774b6484fd387fb8d9c805efaa3, 6912 bytes; SHA256 computed from base64 bytes. Bytes not retained in Lab; dependencies, model-specific rights and lineage still require review."
+    },
+    {
+      "source_id": "SRC-BRAMBLETON",
+      "notes": "Newly read source bytes at pinned upstream revision; Git blob ee6530a91a90c54f0b47e94b5e0e501e01be37e1, 182503 bytes; SHA256 computed from base64 bytes. Bytes not retained in Lab; dependencies, model-specific rights and lineage still require review."
+    },
+    {
+      "source_id": "SRC-HAGUE-PASSIVE",
+      "notes": "Newly read source bytes at pinned upstream revision; Git blob c4aea628aa15a279f37d358d6dddd46e23895fa6, 5788442 bytes; SHA256 computed from base64 bytes. Bytes not retained in Lab; dependencies, model-specific rights and lineage still require review."
+    },
+    {
+      "source_id": "SRC-TECNOPOLO-DRAINAGE",
+      "notes": "Published source record lists exact INP; model bytes not obtained; external auxiliary time series may be required. Group both as one study lineage."
+    },
+    {
+      "source_id": "SRC-TECNOPOLO-LID",
+      "notes": "Published source record lists exact INP; model bytes not obtained; external auxiliary time series may be required. Group both as one study lineage."
+    }
+  ]
+}

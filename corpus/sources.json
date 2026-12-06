@@ -1,4 +1,571 @@
 {
   "schema_version": "0.1.0",
-  "sources": []
+  "sources": [
+    {
+      "source_id": "SRC-ASTLINGEN",
+      "lineage_id": "LINEAGE-ASTLINGEN-ZETA",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/open-toolbox/SWMM-Astlingen",
+      "revision": "e226b03fd4a3b91542476c314dc533c7549d1824",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": null
+      },
+      "files": [
+        {
+          "path": "Astlingen_SWMM.inp",
+          "role": "model",
+          "sha256": "cb05a61feb67093573094eb29bf45172a83aee222d19fa81d38ab755fb7289c0"
+        },
+        {
+          "path": "1Astlingen_Erft1.txt",
+          "role": "forcing",
+          "sha256": "8b396a9bfa4b5f384be48af718a4f32dddedaa5e6cbc00f64d02f62a06ee8297"
+        },
+        {
+          "path": "2Astlingen_Erft2.txt",
+          "role": "forcing",
+          "sha256": "b67862615b4158945ba942c6b9a906d5ce936550b839b7379549a09a1338f4d3"
+        },
+        {
+          "path": "3Astlingen_Erft3.txt",
+          "role": "forcing",
+          "sha256": "d50b12efdd27dd1c6ee0703d2df2bcf7cfe07f7d7bd9d6f17fd19703923b9d0f"
+        },
+        {
+          "path": "4Astlingen_Erft4.txt",
+          "role": "forcing",
+          "sha256": "700510061e2a675f51c2850734bb554315bbd7ec17734ad74f7883efd8bcdee0"
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.3390/w12041034"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-PYSTORMS-ZETA",
+      "lineage_id": "LINEAGE-ASTLINGEN-ZETA",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/kLabUM/pystorms",
+      "revision": "943f1cdfce2b4387805a5e41ed6828f02991f4b8",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://github.com/kLabUM/pystorms/blob/943f1cdfce2b4387805a5e41ed6828f02991f4b8/LICENSE"
+      },
+      "files": [
+        {
+          "path": "pystorms/networks/zeta.inp",
+          "role": "model",
+          "sha256": "ee432d335d170a93e845682f0d6aee7c2ce8a1098448d110a0b9f8be2bcdf52a"
+        }
+      ],
+      "literature_refs": [
+        "https://arxiv.org/abs/2110.12289"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-PYSTORMS-ALPHA",
+      "lineage_id": "LINEAGE-PYSTORMS-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/kLabUM/pystorms",
+      "revision": "943f1cdfce2b4387805a5e41ed6828f02991f4b8",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://github.com/kLabUM/pystorms/blob/943f1cdfce2b4387805a5e41ed6828f02991f4b8/LICENSE"
+      },
+      "files": [
+        {
+          "path": "pystorms/networks/alpha.inp",
+          "role": "model",
+          "sha256": "b715367d784fac91b99ff762895bb7bd93022069a22a506178166dd8b048e994"
+        }
+      ],
+      "literature_refs": [
+        "https://arxiv.org/abs/2110.12289"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-PYSTORMS-BETA",
+      "lineage_id": "LINEAGE-PYSTORMS-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/kLabUM/pystorms",
+      "revision": "943f1cdfce2b4387805a5e41ed6828f02991f4b8",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://github.com/kLabUM/pystorms/blob/943f1cdfce2b4387805a5e41ed6828f02991f4b8/LICENSE"
+      },
+      "files": [
+        {
+          "path": "pystorms/networks/beta.inp",
+          "role": "model",
+          "sha256": "1301355806f1b7926e34d27b753e12186e7602c7872ad5ddb8218654a4f0f8da"
+        }
+      ],
+      "literature_refs": [
+        "https://arxiv.org/abs/2110.12289"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-PYSTORMS-DELTA",
+      "lineage_id": "LINEAGE-PYSTORMS-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/kLabUM/pystorms",
+      "revision": "943f1cdfce2b4387805a5e41ed6828f02991f4b8",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://github.com/kLabUM/pystorms/blob/943f1cdfce2b4387805a5e41ed6828f02991f4b8/LICENSE"
+      },
+      "files": [
+        {
+          "path": "pystorms/networks/delta.inp",
+          "role": "model",
+          "sha256": "861e243a040292f897ecb1dde28221d8e55887da0bd2725c4a686e5cb34221e4"
+        }
+      ],
+      "literature_refs": [
+        "https://arxiv.org/abs/2110.12289"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-PYSTORMS-EPSILON",
+      "lineage_id": "LINEAGE-PYSTORMS-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/kLabUM/pystorms",
+      "revision": "943f1cdfce2b4387805a5e41ed6828f02991f4b8",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://github.com/kLabUM/pystorms/blob/943f1cdfce2b4387805a5e41ed6828f02991f4b8/LICENSE"
+      },
+      "files": [
+        {
+          "path": "pystorms/networks/epsilon.inp",
+          "role": "model",
+          "sha256": "a21c27f0f2931f3e2c72d10673dad2c9515fae4703f67068891082fe59811901"
+        }
+      ],
+      "literature_refs": [
+        "https://arxiv.org/abs/2110.12289"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-PYSTORMS-GAMMA",
+      "lineage_id": "LINEAGE-PYSTORMS-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/kLabUM/pystorms",
+      "revision": "943f1cdfce2b4387805a5e41ed6828f02991f4b8",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://github.com/kLabUM/pystorms/blob/943f1cdfce2b4387805a5e41ed6828f02991f4b8/LICENSE"
+      },
+      "files": [
+        {
+          "path": "pystorms/networks/gamma.inp",
+          "role": "model",
+          "sha256": "e685a97462f258bbd4df7a857d13f96bb9576464bf3b1eb173759d2438499500"
+        }
+      ],
+      "literature_refs": [
+        "https://arxiv.org/abs/2110.12289"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-PYSTORMS-THETA",
+      "lineage_id": "LINEAGE-PYSTORMS-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/kLabUM/pystorms",
+      "revision": "943f1cdfce2b4387805a5e41ed6828f02991f4b8",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://github.com/kLabUM/pystorms/blob/943f1cdfce2b4387805a5e41ed6828f02991f4b8/LICENSE"
+      },
+      "files": [
+        {
+          "path": "pystorms/networks/theta.inp",
+          "role": "model",
+          "sha256": "fd21e88ef578d33d8497e467e0f2d9c547bd7ae0b42d0cdeea3e200ee752d4c8"
+        }
+      ],
+      "literature_refs": [
+        "https://arxiv.org/abs/2110.12289"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-BELLINGE-SMALL",
+      "lineage_id": "LINEAGE-BELLINGE",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "reported_real_system",
+      "source_url": "https://github.com/ImperialCollegeLondon/SWMManywhere",
+      "revision": "d4d198936acd260d29185b7cd0a8ee0c231069c7",
+      "rights": {
+        "status": "metadata_only",
+        "license": "BSD-3-Clause",
+        "evidence_url": "https://github.com/ImperialCollegeLondon/SWMManywhere/blob/d4d198936acd260d29185b7cd0a8ee0c231069c7/LICENSE"
+      },
+      "files": [
+        {
+          "path": "src/swmmanywhere/defs/bellinge_small.inp",
+          "role": "model",
+          "sha256": "9cd92069680a7ec128afa052bbf145ed71c48c521153f3f0c58a91f94936fac9"
+        },
+        {
+          "path": "src/swmmanywhere/defs/storm.dat",
+          "role": "forcing",
+          "sha256": "42541a8132265607bd3273ece2700562bbc8a43069e795018f32eab060bcdd90"
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.1016/j.envsoft.2025.106358"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-BASIC-DRAINAGE-ALL-BITS",
+      "lineage_id": "LINEAGE-SWMMANYWHERE-FIXTURE",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "synthetic",
+      "source_url": "https://github.com/ImperialCollegeLondon/SWMManywhere",
+      "revision": "d4d198936acd260d29185b7cd0a8ee0c231069c7",
+      "rights": {
+        "status": "metadata_only",
+        "license": "BSD-3-Clause",
+        "evidence_url": "https://github.com/ImperialCollegeLondon/SWMManywhere/blob/d4d198936acd260d29185b7cd0a8ee0c231069c7/LICENSE"
+      },
+      "files": [
+        {
+          "path": "src/swmmanywhere/defs/basic_drainage_all_bits.inp",
+          "role": "model",
+          "sha256": "e5f57b3f2d2bfa4a6534921b8f8697ed640f0e1c18c4e0e14b1c242e1fa9bff5"
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.1016/j.envsoft.2025.106358"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-REDCHICOSUR-GATES",
+      "lineage_id": "LINEAGE-MATSWMM-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "unknown",
+      "source_url": "https://github.com/gandresr/MatSWMM",
+      "revision": "24fea51e435df9b160c65e539b3d0d31dc640c3e",
+      "rights": {
+        "status": "metadata_only",
+        "license": "GPL-3.0-only",
+        "evidence_url": "https://github.com/gandresr/MatSWMM/blob/24fea51e435df9b160c65e539b3d0d31dc640c3e/LICENSE"
+      },
+      "files": [
+        {
+          "path": "MatSWMM 5.1.009/Matlab module/SWMM Matlab/swmm_files/RedChicoSur_Gates.INP",
+          "role": "model",
+          "sha256": "9d185d254793aa93611e27db165471a7f2d58de1671a517744dcb498ba3ce974"
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.1016/j.envsoft.2016.05.009"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-BELLINGE-FULL",
+      "lineage_id": "LINEAGE-BELLINGE",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "reported_real_system",
+      "source_url": "https://doi.org/10.11583/DTU.12513428",
+      "revision": "item-version-2",
+      "rights": {
+        "status": "metadata_only",
+        "license": "CC BY 4.0",
+        "evidence_url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "files": [
+        {
+          "path": "7_SWMM_contents/7_SWMM/BellingeSWMM_v021_nopervious.inp",
+          "role": "model",
+          "sha256": "1ac98b81fbce2a42898423e2cf120ed46d36910637f73ad27c2a1004973c472c"
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.5194/essd-13-4779-2021"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-MATSWMM-3TANKS",
+      "lineage_id": "LINEAGE-MATSWMM-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "benchmark",
+      "source_url": "https://github.com/gandresr/MatSWMM",
+      "revision": "24fea51e435df9b160c65e539b3d0d31dc640c3e",
+      "rights": {
+        "status": "metadata_only",
+        "license": "GPL-3.0-only",
+        "evidence_url": "https://github.com/gandresr/MatSWMM/blob/24fea51e435df9b160c65e539b3d0d31dc640c3e/LICENSE"
+      },
+      "files": [
+        {
+          "path": "MatSWMM 5.1.009/LabVIEW module/x64/swmm_files/3tanks.INP",
+          "role": "model",
+          "sha256": "dde2694a2ec8820e7a62c9394a0db90d06bee441392fe0d8dacdec0ef946369c"
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.1016/j.envsoft.2016.05.009"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-EPA-PUMP-STATION",
+      "lineage_id": "LINEAGE-SWMM-TEST-ARCHIVE-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "unknown",
+      "source_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models",
+      "revision": "3725238554579ec6cd85e732096156e66d78918d",
+      "rights": {
+        "status": "metadata_only",
+        "license": "Unlicense",
+        "evidence_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models/blob/3725238554579ec6cd85e732096156e66d78918d/LICENSE"
+      },
+      "files": [
+        {
+          "path": "EPA/PUMP_STATION.inp",
+          "role": "model",
+          "sha256": "05e7ac14ecbf7ac004977d43bfdf7e49f63963825e5ef59de9a7e177c0820f67"
+        }
+      ],
+      "literature_refs": [
+        "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100EA7H.TXT"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-EPA-SMALL-ORIFICE",
+      "lineage_id": "LINEAGE-SWMM-TEST-ARCHIVE-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "unknown",
+      "source_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models",
+      "revision": "3725238554579ec6cd85e732096156e66d78918d",
+      "rights": {
+        "status": "metadata_only",
+        "license": "Unlicense",
+        "evidence_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models/blob/3725238554579ec6cd85e732096156e66d78918d/LICENSE"
+      },
+      "files": [
+        {
+          "path": "EPA/small_Orifice.inp",
+          "role": "model",
+          "sha256": "2e1c390d26bcf831c70db092fc039bb8bf4cb0c65cc39b9abee4e624f4319c3a"
+        }
+      ],
+      "literature_refs": [],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-OWA-DIVIDER",
+      "lineage_id": "LINEAGE-SWMM-TEST-ARCHIVE-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "unknown",
+      "source_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models",
+      "revision": "3725238554579ec6cd85e732096156e66d78918d",
+      "rights": {
+        "status": "metadata_only",
+        "license": "Unlicense",
+        "evidence_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models/blob/3725238554579ec6cd85e732096156e66d78918d/LICENSE"
+      },
+      "files": [
+        {
+          "path": "OWA_ROUTING/routing_divider.inp",
+          "role": "model",
+          "sha256": "97f93cf6b1207dc9bcb3fa51612dec0f5fcd5c6418e04617c9c19a36f4e06b22"
+        }
+      ],
+      "literature_refs": [],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-LID-PRE-POST",
+      "lineage_id": "LINEAGE-SWMM-TEST-ARCHIVE-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "unknown",
+      "source_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models",
+      "revision": "3725238554579ec6cd85e732096156e66d78918d",
+      "rights": {
+        "status": "metadata_only",
+        "license": "Unlicense",
+        "evidence_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models/blob/3725238554579ec6cd85e732096156e66d78918d/LICENSE"
+      },
+      "files": [
+        {
+          "path": "LID/LID_Pre_Post.inp",
+          "role": "model",
+          "sha256": "8c5dfcd73fa5646998593cd8a7a9358034a734f4a38747721cdcaab657b56214"
+        }
+      ],
+      "literature_refs": [],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-NCIMM-BIORETENTION",
+      "lineage_id": "LINEAGE-SWMM-TEST-ARCHIVE-UNRECONCILED",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "unknown",
+      "source_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models",
+      "revision": "3725238554579ec6cd85e732096156e66d78918d",
+      "rights": {
+        "status": "metadata_only",
+        "license": "Unlicense",
+        "evidence_url": "https://github.com/SWMMEnablement/1729-SWMM5-Models/blob/3725238554579ec6cd85e732096156e66d78918d/LICENSE"
+      },
+      "files": [
+        {
+          "path": "SWMM5_NCIMM/bioretention.inp",
+          "role": "model",
+          "sha256": "106ac5ef5f941b62e6195277e71025eea24cd3bec2979219b7136300ec18c022"
+        }
+      ],
+      "literature_refs": [],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-BRAMBLETON",
+      "lineage_id": "LINEAGE-BRAMBLETON-CANDIDATE",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "unknown",
+      "source_url": "https://github.com/UVAdMIST/smart_stormwater_swmm_models",
+      "revision": "84857bc74c536f486676e43a20a7501a34345d29",
+      "rights": {
+        "status": "metadata_only",
+        "license": "MIT",
+        "evidence_url": "https://github.com/UVAdMIST/smart_stormwater_swmm_models/blob/84857bc74c536f486676e43a20a7501a34345d29/LICENSE"
+      },
+      "files": [
+        {
+          "path": "brambleton/brambleton.inp",
+          "role": "model",
+          "sha256": "bf8c5a6d40c8ae62e58456d9e1ca474e5fc814a22d49c1ac7e3ada15859d1537"
+        }
+      ],
+      "literature_refs": [],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-HAGUE-PASSIVE",
+      "lineage_id": "LINEAGE-HAGUE",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "reported_real_system",
+      "source_url": "https://github.com/UVAdMIST/swmm_wq_rl",
+      "revision": "96a836bea3ccf74e5fdfecbf38d98400a44ad8b7",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": null
+      },
+      "files": [
+        {
+          "path": "swmm_models/hague_v22_passive.inp",
+          "role": "model",
+          "sha256": "d91382fc3891fa47af8307458ed10a013f2148af41204a6943da9886ecf03029"
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.1039/D1EW00582K",
+        "https://doi.org/10.2166/hydro.2020.080"
+      ],
+      "status": "pinned"
+    },
+    {
+      "source_id": "SRC-TECNOPOLO-DRAINAGE",
+      "lineage_id": "LINEAGE-TECNOPOLO",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "reported_real_system",
+      "source_url": "https://zenodo.org/records/19606749",
+      "revision": "record-19606749-v1",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://zenodo.org/records/19606749"
+      },
+      "files": [
+        {
+          "path": "tecnopolo_r1.inp",
+          "role": "model",
+          "sha256": null
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.3390/su18094488"
+      ],
+      "status": "nominated"
+    },
+    {
+      "source_id": "SRC-TECNOPOLO-LID",
+      "lineage_id": "LINEAGE-TECNOPOLO",
+      "family": "WFAM-01",
+      "engine": "SWMM",
+      "origin_kind": "reported_real_system",
+      "source_url": "https://zenodo.org/records/19606749",
+      "revision": "record-19606749-v1",
+      "rights": {
+        "status": "metadata_only",
+        "license": null,
+        "evidence_url": "https://zenodo.org/records/19606749"
+      },
+      "files": [
+        {
+          "path": "tecnopolo_LID_RUN100.inp",
+          "role": "model",
+          "sha256": null
+        }
+      ],
+      "literature_refs": [
+        "https://doi.org/10.3390/su18094488"
+      ],
+      "status": "nominated"
+    }
+  ]
 }
