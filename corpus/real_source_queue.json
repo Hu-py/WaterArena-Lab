@@ -1,0 +1,197 @@
+{
+  "record_type": "expanded_real_source_queue",
+  "date": "2026-12-07",
+  "scope": "Public metadata only. Candidate site labels, not verified independent lineages, no model bytes or private records. Existing candidates retained.",
+  "target": {
+    "candidate_sites": 50,
+    "initial_eligible_independent_lineages": 10,
+    "expanded_eligible_independent_lineages": 30
+  },
+  "rows": [
+    {
+      "name": "Bellinge",
+      "url": "https://doi.org/10.11583/DTU.12513428.v2",
+      "country": "Denmark",
+      "origin": "reported_real_system",
+      "license_evidence": "Model CC BY 4.0; rainfall rights separate",
+      "notes": "Historical exact model hash; archive redirect blocked. Seek exact member via official source or verified mirror; same lineage as small derivative.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Tecnopolo",
+      "url": "https://zenodo.org/records/19606749",
+      "country": "Italy",
+      "origin": "study_site_model",
+      "license_evidence": "CC BY 4.0",
+      "notes": "Two files from one study; separate drainage and infiltration representations; not independent lineages.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Graz-West R05",
+      "url": "https://zenodo.org/records/15783832",
+      "country": "Austria",
+      "origin": "reported_real_system",
+      "license_evidence": "CC BY 4.0",
+      "notes": "data-set.zip 21.1 MB, published MD5 307525c96633e977e144357e014acfc8; paper reports sewer model/model.inp. Pin archive/member separately; historical development exposure.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Loenen",
+      "url": "https://research.tudelft.nl/en/datasets/data-for-paper-evaluation-of-graph-neural-networks-for-urban-drai/",
+      "country": "Netherlands",
+      "origin": "study_site_model",
+      "license_evidence": "verify dataset license",
+      "notes": "Data folder reportedly includes SWMM INPs; distinct named system from Tuindorp, verify actual genealogy and file list.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Tuindorp",
+      "url": "https://research.tudelft.nl/en/datasets/data-for-paper-evaluation-of-graph-neural-networks-for-urban-drai/",
+      "country": "Netherlands",
+      "origin": "study_site_model",
+      "license_evidence": "verify dataset license",
+      "notes": "Same deposit as Loenen, different reported system; exact files and independence need review.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Jaipur Zone 2",
+      "url": "https://data.mendeley.com/datasets/x36d6fy78v/1",
+      "country": "India",
+      "origin": "study_site_model",
+      "license_evidence": "CC BY 4.0",
+      "notes": "Six scenarios, thirteen subcatchments; one study lineage; exact INP file list pending.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Minebank Run",
+      "url": "https://www.hydroshare.org/resource/ce4acf45a05e435795c01c56eef08eda/",
+      "country": "USA",
+      "origin": "reported_real_system",
+      "license_evidence": "CC BY 4.0",
+      "notes": "Published calibrated watershed model and detention ponds; 3.9 GB deposit; enumerate/download INPs only. Scenario variants grouped.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Logan",
+      "url": "https://www.hydroshare.org/resource/d13a0e64602a450a8573c778c2e711e5/",
+      "country": "USA",
+      "origin": "reported_real_system",
+      "license_evidence": "verify resource access and license",
+      "notes": "Municipal survey based, uncalibrated conveyance model, 3.7 MB resource; acquisition may be blocked.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Red Butte",
+      "url": "https://www.hydroshare.org/resource/756024e53cbf434a89fa6e2b1bc4c953/",
+      "country": "USA",
+      "origin": "study_site_candidate",
+      "license_evidence": "verify license and actual files",
+      "notes": "Named catchment SWMM resource; do not assume full hydraulic network.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Fredericksburg",
+      "url": "https://www.hydroshare.org/resource/2c4a324dbe0d487690b7b79eb0bfd618/",
+      "country": "USA",
+      "origin": "study_site_candidate",
+      "license_evidence": "verify license and actual files",
+      "notes": "Related resource 5ea936ac5adc40449ad920507a6fee70 may overlap; group until reviewed.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Stroubles Creek",
+      "url": "https://www.hydroshare.org/resource/8a9d5986b02f479ea1c7e63685aede2e/",
+      "country": "USA",
+      "origin": "study_site_candidate",
+      "license_evidence": "CC BY 4.0",
+      "notes": "Resource has external links only; exact SWMM model availability and domain fit pending.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Seoul Seocho 2-dong",
+      "url": "https://data.mendeley.com/datasets/dzzwvd8rjk/1",
+      "country": "South Korea",
+      "origin": "study_site_model",
+      "license_evidence": "CC BY 4.0 per listing",
+      "notes": "Published scenario INPs; version 3 metadata only; verify accessible version 1/2 and source genealogy.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Duran school site",
+      "url": "https://zenodo.org/records/22310435",
+      "country": "Ecuador",
+      "origin": "study_site_model",
+      "license_evidence": "verify actual license",
+      "notes": "Version 4 reports 60 scenario simulations; one site, not 60 independent systems.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Brambleton",
+      "url": "https://github.com/UVAdMIST/smart_stormwater_swmm_models",
+      "country": "USA",
+      "origin": "study_site_model",
+      "license_evidence": "MIT repository only; model scope pending",
+      "notes": "Existing pinned INP and external rain reference; review provenance and exact rights.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Hague",
+      "url": "https://github.com/UVAdMIST/swmm_wq_rl",
+      "country": "USA",
+      "origin": "reported_real_system",
+      "license_evidence": "model-specific permission unresolved",
+      "notes": "Norfolk study; group passive/control variants and copies.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "RedChicoSur",
+      "url": "https://github.com/gandresr/MatSWMM",
+      "country": "unverified",
+      "origin": "study_site_candidate",
+      "license_evidence": "GPL repository only; model scope pending",
+      "notes": "Existing hash pin, actual site identity and lineage unresolved.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    },
+    {
+      "name": "Detroit PFSMC",
+      "url": "https://data.mendeley.com/datasets/4spjvszr6z/1",
+      "country": "USA",
+      "origin": "study_site_candidate",
+      "license_evidence": "CC BY 4.0",
+      "notes": "Deposit primarily results; exact native model existence not verified, lower priority.",
+      "status": "metadata_review_only",
+      "approved_for_learning": false
+    }
+  ],
+  "controls": [
+    {
+      "url": "https://github.com/SWMMBobSWMM6/1729-SWMM5-Models-2030",
+      "role": "large heterogeneous archive for structural controls and provenance discovery; do not treat advertised ~3800 cases as real systems"
+    },
+    {
+      "url": "https://github.com/HydroCouple/openswmm.engine.benchmarks",
+      "role": "overlapping native engineering benchmarks"
+    },
+    {
+      "url": "https://github.com/Zhonghao1995/SWMMCanada",
+      "role": "real municipal asset data plus generated models, separate reconstructed stratum; no claims of original calibrated models"
+    }
+  ],
+  "intake_policy": "Parallel bounded per-source file inventory, checksum and local parse, independent rights/lineage review; failure isolated. No forcing download by default, raw data never committed. Distinguish source/site/variant and exact bytes. Freeze development and independently withheld holdout by lineage. No automatic learning admission."
+}
